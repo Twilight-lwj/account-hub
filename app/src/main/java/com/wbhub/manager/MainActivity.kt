@@ -52,15 +52,15 @@ import java.util.Locale
 import kotlin.random.Random
 
 class MainActivity : Activity() {
-    // ===== 尺寸令牌：全站按键统一（2026-12-05 统一规范：按键圆角 8dp，四层梯度面板16/卡片12/小卡片10/按键8）
+    // ===== 尺寸令牌：全站按键统一（2026-12-05 二调：按键加高 28→34，四层梯度面板20/卡片16/小卡片12/按键8）
     // 按键高度 = 标题左侧 logo 高度（28dp），字号统一 11sp
-    private val BTN_H = 28
+    private val BTN_H = 34
     private val BTN_TEXT = 11f
     private val BTN_R = 8
-    // 统一四层圆角：面板/弹层 16 / 大卡片 12 / 小卡片 10 / 按键 8
-    private val R_PANEL = 16
-    private val R_CARD = 12
-    private val R_SMALL = 10
+    // 统一四层圆角：面板/弹层 20 / 大卡片 16 / 小卡片 12 / 按键 8
+    private val R_PANEL = 20
+    private val R_CARD = 16
+    private val R_SMALL = 12
     // 统一间距：卡片距屏幕 10dp，卡片间距 8dp，卡片内距上下10/左右12（同回测中枢基准）
     private val GAP_SCREEN = 10
     private val GAP_CARD = 8
@@ -95,6 +95,12 @@ class MainActivity : Activity() {
     private var runningBatch: BatchRunner.Action? = null
     private var currentPage = 0
     private var activeRunner: BatchRunner? = null
+
+    // checkinhub 异地运行：已部署 GitHub 自动化时打开，本地不重复提交签到任务
+    private val miscPrefs by lazy { getSharedPreferences("wbhub_prefs", Context.MODE_PRIVATE) }
+    private var checkinRemote: Boolean
+        get() = miscPrefs.getBoolean("checkin_remote", false)
+        set(v) = miscPrefs.edit().putBoolean("checkin_remote", v).apply()
     private val REQ_IMPORT_FILE = 1001
     private val themeTick = Handler(Looper.getMainLooper())
     private var lastNight: Boolean = false
@@ -408,7 +414,8 @@ class MainActivity : Activity() {
         overviewContainer.removeAllViews()
         overviewContainer.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(56))
         overviewContainer.addView(overviewStats())
-        overviewContainer.addView(refreshPanel())
+        // checkinhub 异地运行时：一键卡片换成数据刷新（任务由 GitHub 自动化执行，本地不重复提交）
+        overviewContainer.addView(if (checkinRemote) refreshPanel() else batchPanel())
         overviewContainer.addView(expiryRiskPanel())
     }
 
@@ -483,7 +490,7 @@ class MainActivity : Activity() {
         return card
     }
 
-    /** 批量任务面板（设置页·批量风控）：一键运行签到→领奖→派遣全流程。 */
+    /** 一键操作面板：总览（未选 checkinhub 时）与设置页共用；选 checkinhub 后隐藏本地运行键。 */
     private fun batchPanel(): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -501,12 +508,35 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(5)).apply { topMargin = dp(6) }
         }
         box.addView(batchProgress)
-        val b = primaryButton(if (batchRunning) "批次执行中…" else "运行签到任务") {
-            confirmBatch(BatchRunner.Action.START_ALL)
+        if (checkinRemote && !batchRunning) {
+            box.addView(bodyText(
+                "已选择 checkinhub 异地运行：签到任务由 GitHub 自动化执行，本地不重复提交。关闭后恢复一键操作。",
+                11f, pal.faint
+            ).apply {
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
+            })
+        } else {
+            // 一行四个：一键运行（签到→领奖→派遣）/ 一键签到 / 一键领奖 / 一键派遣
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(9) }
+            }
+            listOf(
+                "一键运行" to BatchRunner.Action.START_ALL,
+                "一键签到" to BatchRunner.Action.CHECKIN,
+                "一键领奖" to BatchRunner.Action.CLAIM,
+                "一键派遣" to BatchRunner.Action.DEPART
+            ).forEachIndexed { i, (label, action) ->
+                if (i > 0) row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
+                val b = glassButton(label) { confirmBatch(action) }
+                // 运行中的那个批次动作：蓝底表示「运作中」，其余按键同时禁点
+                if (runningBatch == action) applyActive(b, true)
+                b.isEnabled = !batchRunning
+                b.layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f)
+                row.addView(b)
+            }
+            box.addView(row)
         }
-        b.isEnabled = !batchRunning
-        b.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply { topMargin = dp(8) }
-        box.addView(b)
         val cancel = TextView(this).apply {
             text = "停止当前批次"
             textSize = BTN_TEXT
@@ -939,6 +969,28 @@ class MainActivity : Activity() {
         risk.addView(sectionTitle("批量风控"))
         risk.addView(bodyText("一键签到/派遣：严格串行，相邻账号之间随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。"))
         risk.addView(bodyText("该设计用于降低触发服务端频率风控的概率；不会并发、不做定时轮询、不修改任何客户端指纹。", 11f, pal.faint).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) }
+        })
+        // checkinhub 异地运行开关：已部署 GitHub 自动化时打开，总览一键卡片换成数据刷新
+        val tRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) }
+        }
+        tRow.addView(TextView(this).apply {
+            text = "checkinhub 异地运行"
+            textSize = 12.5f; setTextColor(pal.text)
+            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        })
+        tRow.addView(Switch(this).apply {
+            isChecked = checkinRemote
+            setOnCheckedChangeListener { _, v -> checkinRemote = v; refreshAll() }
+        })
+        risk.addView(tRow)
+        risk.addView(bodyText(
+            "开启后签到任务由 GitHub 上的 checkinhub 自动化执行，总览「一键操作」换成「数据刷新」，本地不重复提交；关闭后恢复一键操作卡片。",
+            11f, pal.faint
+        ).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) }
         })
         risk.addView(batchPanel())
