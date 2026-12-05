@@ -105,6 +105,7 @@ class MainActivity : Activity() {
         get() = miscPrefs.getBoolean("checkin_remote", false)
         set(v) = miscPrefs.edit().putBoolean("checkin_remote", v).apply()
     private val REQ_IMPORT_FILE = 1001
+    private val REQ_EXPORT_FILE = 1002
     private val themeTick = Handler(Looper.getMainLooper())
     private var lastNight: Boolean = false
 
@@ -1305,31 +1306,82 @@ class MainActivity : Activity() {
 
     // ==================== 数据导入导出 ====================
 
+    /**
+     * 导出弹层：用自定义 View 逐项铺按钮。
+     * 不用 setItems —— 系统 AlertDialog 同时设长 setMessage + 4 个 setItems 时，
+     * 小屏/大字体下列表区会被测量成 0 高，真机表现为「只有取消按键」，选项完全点不到。
+     */
     private fun exportBackup() {
         if (accounts.isEmpty()) { toast("还没有数据"); return }
-        val options = arrayOf(
-            "明文 JSON（保存到下载目录）",
-            "明文 JSON（复制到剪贴板）",
-            "明文 JSON（分享）",
-            "加密备份（仅本机，复制剪贴板）"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("导出数据")
-            .setMessage(
-                "明文 JSON 保存为文件（默认到 Download 目录），含登录凭据，\n可供 checkinhub 自动化或跨设备导入。\n\n" +
-                "注意：凭据等同账号口令，请勿公开分享。\n\n" +
-                "加密备份与本机密钥绑定，换机/卸载/清除应用数据后无法恢复。"
-            )
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> savePlainJsonToDownloads()
-                    1 -> { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
-                    2 -> sharePlainJson()
-                    else -> exportEncrypted()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(2))
+        }
+        box.addView(TextView(this).apply {
+            text = "明文 JSON 含登录凭据（accessToken / refreshToken），供 checkinhub 自动化与跨设备导入；" +
+                "凭据等同账号口令，请勿公开分享。\n加密备份与本机密钥绑定，换机 / 卸载 / 清数据后不可恢复。"
+            textSize = 11.5f
+            setTextColor(pal.sub)
+            setPadding(0, 0, 0, dp(10))
+        })
+        var dialog: AlertDialog? = null
+        fun addOption(label: String, action: () -> Unit) {
+            box.addView(buttonView().apply {
+                text = label
+                setTextColor(pal.text)
+                background = glassChip(BTN_R)
+                setPadding(dp(10), 0, dp(10), 0)
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply {
+                    bottomMargin = dp(8)
                 }
-            }
+                setOnClickListener { dialog?.dismiss(); action() }
+            })
+        }
+        addOption("明文 JSON · 保存到下载目录") { savePlainJsonToDownloads() }
+        addOption("明文 JSON · 选择保存位置") { pickExportFile() }
+        addOption("明文 JSON · 复制到剪贴板") { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
+        addOption("明文 JSON · 分享") { sharePlainJson() }
+        addOption("加密备份 · 复制剪贴板（仅本机）") { exportEncrypted() }
+        val scroll = ScrollView(this).apply { addView(box) }
+        dialog = AlertDialog.Builder(this)
+            .setTitle("导出数据")
+            .setView(scroll)
             .setNegativeButton("取消", null)
-            .show()
+            .create()
+        dialog?.show()
+    }
+
+    /** 系统文件选择器（ACTION_CREATE_DOCUMENT）：让用户自选保存位置与文件名。 */
+    private fun pickExportFile() {
+        val fileName = "账号管理中枢-备份-" +
+            SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date()) + ".json"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        try { startActivityForResult(intent, REQ_EXPORT_FILE) }
+        catch (e: Exception) { toast("没有可用的文件选择器") }
+    }
+
+    /** 把明文 JSON 写入用户通过系统选择器指定的 Uri。 */
+    private fun writePlainJsonToUri(uri: Uri) {
+        try {
+            contentResolver.openOutputStream(uri)?.use { os ->
+                os.write(buildPlainJson().toByteArray(Charsets.UTF_8))
+                os.flush()
+            } ?: throw IllegalStateException("无法写入所选位置")
+            AlertDialog.Builder(this)
+                .setTitle("已保存")
+                .setMessage(
+                    "已保存到你选择的位置。\n包含 ${accounts.size} 个账号与登录凭据（accessToken / refreshToken）。\n" +
+                    "凭据等同账号口令，请勿公开分享。"
+                )
+                .setPositiveButton("知道了", null)
+                .show()
+        } catch (e: Exception) {
+            toast("保存失败：${e.message ?: "未知错误"}")
+        }
     }
 
     /** 明文备份 JSON：账号元数据 + 登录凭据（token），可跨设备导入 / 供 checkinhub 自动化使用。 */
@@ -1496,13 +1548,18 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQ_IMPORT_FILE || resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK) return
         val uri: Uri = data?.data ?: return
-        try {
-            val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            if (text.isNullOrBlank()) toast("文件内容为空") else previewImport(text, "文件")
-        } catch (e: Exception) {
-            toast("读取失败：${e.message ?: "无法打开文件"}")
+        when (requestCode) {
+            REQ_EXPORT_FILE -> writePlainJsonToUri(uri)
+            REQ_IMPORT_FILE -> {
+                try {
+                    val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    if (text.isNullOrBlank()) toast("文件内容为空") else previewImport(text, "文件")
+                } catch (e: Exception) {
+                    toast("读取失败：${e.message ?: "无法打开文件"}")
+                }
+            }
         }
     }
 
