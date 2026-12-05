@@ -40,6 +40,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
@@ -84,8 +86,10 @@ class MainActivity : Activity() {
     private lateinit var settingsContainer: LinearLayout
     private lateinit var batchStatus: TextView
     private lateinit var batchProgress: ProgressBar
+    private lateinit var refreshStatus: TextView
 
     private var growthResult: String = ""
+    private var stateRefreshing = false
 
     private var batchRunning = false
     private var runningBatch: BatchRunner.Action? = null
@@ -404,7 +408,7 @@ class MainActivity : Activity() {
         overviewContainer.removeAllViews()
         overviewContainer.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(56))
         overviewContainer.addView(overviewStats())
-        overviewContainer.addView(batchPanel())
+        overviewContainer.addView(refreshPanel())
         overviewContainer.addView(expiryRiskPanel())
     }
 
@@ -452,45 +456,57 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun batchPanel(): View {
+    /** 总览页数据刷新卡片：一键刷新所有已登录账号的实时状态。 */
+    private fun refreshPanel(): View {
         val card = cardView()
-        card.addView(sectionTitle("一键操作"))
+        card.addView(sectionTitle("数据刷新"))
+        val logged = accounts.count { store.loadToken(it.id) != null }
+        val latest = states.values.mapNotNull { st ->
+            st.updatedAt.takeIf { it > 0L && st.error.isBlank() }
+        }.maxOrNull()
+        val fresh = if (latest != null && latest > 0L) " · 上次更新 ${timeLabel(latest)}" else ""
+        refreshStatus = TextView(this).apply {
+            text = if (stateRefreshing) "正在刷新…" else "就绪 · 共 ${accounts.size} 个账号（已登录 $logged 个）$fresh"
+            textSize = 11f
+            setTextColor(if (stateRefreshing) pal.primary else pal.faint)
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) }
+        }
+        card.addView(refreshStatus)
+        val b = primaryButton(if (stateRefreshing) "刷新中…" else "数据刷新") {
+            if (stateRefreshing) return@primaryButton
+            if (logged == 0) { toast("没有已登录账号可刷新"); return@primaryButton }
+            stateRefreshing = true
+            refreshStatus.text = "正在刷新 $logged 个账号…"
+            refreshStatesAsync(force = true)
+        }
+        card.addView(b)
+        return card
+    }
 
+    /** 批量任务面板（设置页·批量风控）：一键运行签到→领奖→派遣全流程。 */
+    private fun batchPanel(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) }
+        }
         batchStatus = TextView(this).apply {
             text = if (batchRunning) "正在执行…" else "就绪 · 共 ${accounts.size} 个账号"
             textSize = 11f
             setTextColor(if (batchRunning) pal.primary else pal.faint)
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) }
         }
-        card.addView(batchStatus)
+        box.addView(batchStatus)
         batchProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = if (batchRunning) View.VISIBLE else View.GONE
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(5)).apply { topMargin = dp(6) }
         }
-        card.addView(batchProgress)
-
-        // 一行四个：一键运行（签到→领奖→派遣）/ 一键签到 / 一键领奖 / 一键派遣
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(9) }
+        box.addView(batchProgress)
+        val b = primaryButton(if (batchRunning) "批次执行中…" else "运行签到任务") {
+            confirmBatch(BatchRunner.Action.START_ALL)
         }
-        listOf(
-            "一键运行" to BatchRunner.Action.START_ALL,
-            "一键签到" to BatchRunner.Action.CHECKIN,
-            "一键领奖" to BatchRunner.Action.CLAIM,
-            "一键派遣" to BatchRunner.Action.DEPART
-        ).forEachIndexed { i, (label, action) ->
-            if (i > 0) row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
-            val b = glassButton(label) { confirmBatch(action) }
-            // 运行中的那个批次动作：蓝底表示「运作中」，其余按键同时禁点
-            if (runningBatch == action) applyActive(b, true)
-            b.isEnabled = !batchRunning
-            b.layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f)
-            row.addView(b)
-        }
-        card.addView(row)
-
+        b.isEnabled = !batchRunning
+        b.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply { topMargin = dp(8) }
+        box.addView(b)
         val cancel = TextView(this).apply {
             text = "停止当前批次"
             textSize = BTN_TEXT
@@ -503,8 +519,8 @@ class MainActivity : Activity() {
                 batchStatus.text = "正在停止…（当前账号处理完后中止）"
             }
         }
-        card.addView(cancel)
-        return card
+        box.addView(cancel)
+        return box
     }
 
     private fun expiryRiskPanel(): View {
@@ -925,6 +941,7 @@ class MainActivity : Activity() {
         risk.addView(bodyText("该设计用于降低触发服务端频率风控的概率；不会并发、不做定时轮询、不修改任何客户端指纹。", 11f, pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) }
         })
+        risk.addView(batchPanel())
         settingsContainer.addView(risk)
 
         // 关于
@@ -988,7 +1005,7 @@ class MainActivity : Activity() {
     private fun runBatch(action: BatchRunner.Action, targets: List<AccountProfile>) {
         batchRunning = true
         runningBatch = action
-        refreshOverview()
+        refreshAll()
         val runner = BatchRunner(
             minGapMs = 3000L,
             maxGapMs = 8000L,
@@ -1013,7 +1030,7 @@ class MainActivity : Activity() {
                 batchRunning = false
                 runningBatch = null
                 activeRunner = null
-                refreshOverview()
+                refreshAll()
                 val name = batchName(action)
                 val msg = buildString {
                     append("${name}完成：成功 ${summary.success}，跳过 ${summary.skipped}，失败 ${summary.failed}")
@@ -1083,7 +1100,10 @@ class MainActivity : Activity() {
         val done = {
             synchronized(doneLock) {
                 remaining -= 1
-                if (remaining <= 0) runOnUiThread { safeUi("刷新结果") { refreshAll() } }
+                if (remaining <= 0) runOnUiThread {
+                    stateRefreshing = false
+                    safeUi("刷新结果") { refreshAll() }
+                }
             }
         }
         targets.forEach { account ->
@@ -1228,14 +1248,65 @@ class MainActivity : Activity() {
     // ==================== 数据导入导出 ====================
 
     private fun exportBackup() {
+        if (accounts.isEmpty()) { toast("还没有数据"); return }
+        val options = arrayOf(
+            "明文 JSON（复制到剪贴板）",
+            "明文 JSON（分享/另存为文件）",
+            "加密备份（仅本机，复制剪贴板）"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("导出数据")
+            .setMessage(
+                "明文 JSON 可跨设备导入（推荐，不含登录凭据，导入后重新授权）。\n\n" +
+                "加密备份与本机密钥绑定，换机/卸载/清除应用数据后无法恢复。"
+            )
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
+                    1 -> sharePlainJson()
+                    else -> exportEncrypted()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 明文备份 JSON：内部账号元数据，可跨设备导入（不含登录凭据）。 */
+    private fun buildPlainJson(): String {
+        val arr = JSONArray()
+        accounts.forEach { arr.put(it.toJson()) }
+        val root = JSONObject().apply {
+            put("format", "wbhub-accounts")
+            put("version", 1)
+            put("exportedAt", nowLabel())
+            put("accounts", arr)
+        }
+        return root.toString(2)
+    }
+
+    private fun exportEncrypted() {
         val backup = store.exportBackup()
         if (backup.isBlank()) { toast("还没有数据"); return }
         copyToClipboard(backup)
         AlertDialog.Builder(this)
             .setTitle("备份已复制")
-            .setMessage("加密备份已复制到剪贴板。请在「设置 → 导入本应用备份」中粘贴恢复。\n\n注意：备份与本机密钥绑定，换机/清除应用数据后可能无法恢复。")
+            .setMessage("加密备份已复制到剪贴板。请在同一台设备、同一次安装的「导入本应用备份」中粘贴恢复。\n\n注意：备份与本机密钥绑定，换机/卸载/清除应用数据后无法恢复；跨设备请用「明文 JSON」导出。")
             .setPositiveButton("知道了", null)
             .show()
+    }
+
+    /** 明文 JSON 用系统分享面板发出（微信/坚果云/文件管理器等均可另存）。 */
+    private fun sharePlainJson() {
+        try {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "账号管理中枢备份")
+                putExtra(Intent.EXTRA_TEXT, buildPlainJson())
+            }
+            startActivity(Intent.createChooser(intent, "分享明文 JSON"))
+        } catch (e: Exception) {
+            toast("分享失败：${e.message ?: "无可用应用"}")
+        }
     }
 
     private fun importBackup() {
@@ -1322,6 +1393,19 @@ class MainActivity : Activity() {
             ?: accounts.firstOrNull { item.uid.isNotBlank() && it.openId == item.uid }
 
     private fun previewImport(raw: String, source: String) {
+        val trimmed = raw.trim().removePrefix("\uFEFF").trim()
+        // 内部明文备份：{"format":"wbhub-accounts","accounts":[…]}
+        if (trimmed.startsWith("{")) {
+            val root = try { JSONObject(trimmed) } catch (e: Exception) { null }
+            val arr = root?.optJSONArray("accounts")
+            if (root != null && arr != null && arr.length() > 0 &&
+                root.optString("format", "wbhub-accounts") == "wbhub-accounts" &&
+                arr.optJSONObject(0)?.has("alias") == true
+            ) {
+                previewInternalImport(root, source)
+                return
+            }
+        }
         val result = try { AccountImporter.parse(raw) }
         catch (e: Exception) { toast("解析失败：${e.message}"); return }
         if (!result.ok) {
@@ -1348,6 +1432,52 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("确认导入").setMessage(message)
             .setPositiveButton("导入 ${result.accounts.size} 个") { _, _ -> applyImport(result.accounts) }
             .setNegativeButton("取消", null).show()
+    }
+
+    /** 内部明文备份导入：按 id 合并（新增/覆盖），不含凭据。 */
+    private fun previewInternalImport(root: JSONObject, source: String) {
+        val arr = root.optJSONArray("accounts") ?: JSONArray()
+        val incoming = mutableListOf<AccountProfile>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val profile = AccountProfile.fromJson(obj)
+            if (profile.id.isBlank() && profile.alias.isBlank()) continue
+            incoming += profile
+        }
+        if (incoming.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("无法导入")
+                .setMessage("JSON 里没有可导入的账号记录")
+                .setPositiveButton("知道了", null).show()
+            return
+        }
+        val added = incoming.count { item -> accounts.none { it.id == item.id } }
+        val updated = incoming.size - added
+        val message = buildString {
+            append("来源：$source\n识别到 ${incoming.size} 个账号（内部备份格式）\n")
+            append("· 新增 $added 个\n")
+            if (updated > 0) append("· 覆盖更新 $updated 个\n")
+            append("\n")
+            append(incoming.take(8).joinToString("\n") { "· ${it.alias.ifBlank { it.id }}  ${it.platform}" })
+            if (incoming.size > 8) append("\n…另有 ${incoming.size - 8} 个账号")
+            append("\n\n明文备份不含登录凭据，导入后请在对应账号上重新授权。")
+        }
+        AlertDialog.Builder(this).setTitle("确认导入").setMessage(message)
+            .setPositiveButton("导入 ${incoming.size} 个") { _, _ -> applyInternalImport(incoming) }
+            .setNegativeButton("取消", null).show()
+    }
+
+    private fun applyInternalImport(items: List<AccountProfile>) {
+        var added = 0; var updated = 0
+        items.forEach { item ->
+            val i = accounts.indexOfFirst { it.id == item.id }
+            if (i >= 0) { accounts[i] = item; updated++ } else { accounts.add(item); added++ }
+        }
+        if (selectedId == null || accounts.none { it.id == selectedId }) selectedId = accounts.firstOrNull()?.id
+        persist()
+        states.clear()
+        refreshAll()
+        addLog("导入内部备份：新增 $added，更新 $updated")
+        toast("已导入：新增 $added，更新 $updated")
     }
 
     private fun applyImport(items: List<AccountImporter.Imported>) {
@@ -1809,6 +1939,10 @@ class MainActivity : Activity() {
     /** 总览标题旁的「M月d日 HH:mm」实时标签。 */
     private fun nowLabel(): String =
         SimpleDateFormat("M月d日 HH:mm", Locale.getDefault()).format(Date())
+
+    /** 时间戳 → 「M月d日 HH:mm」。 */
+    private fun timeLabel(ts: Long): String =
+        SimpleDateFormat("M月d日 HH:mm", Locale.getDefault()).format(Date(ts))
 
     /** 从已安装包读取版本，避免硬编码漏更新。 */
     private fun appVersionLabel(): String = try {
