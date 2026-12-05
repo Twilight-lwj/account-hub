@@ -168,8 +168,8 @@ class MainActivity : Activity() {
 
         pages = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
-            // 底部固定空白带：任何滚动位置都不让卡片贴着屏幕底边被硬切
-            setPadding(0, 0, 0, dp(GAP_SCREEN))
+            // 不留底部 viewport 空白：ScrollView 直接延伸到屏幕底（含手势条后方），
+            // 滚动时内容从小白条底下穿过（悬浮）；末屏避让由各容器 56dp 内距负责
         }
         overviewPage = pageScroll()
         accountPage = pageScroll()
@@ -199,7 +199,8 @@ class MainActivity : Activity() {
                 bottom = insets.systemWindowInsetBottom
             }
             headerBar?.setPadding(0, dp(6) + top, 0, dp(10))
-            pages.setPadding(0, 0, 0, dp(GAP_SCREEN) + bottom)
+            // 页面 viewport 不吃导航条 inset：内容延伸到手势条后方滚动（悬浮）
+            pages.setPadding(0, 0, 0, 0)
             insets
         }
         showPage(currentPage)
@@ -256,21 +257,12 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, dp(12), 0)
         }
         row.addView(TextView(this).apply {
-            text = "↗"
-            textSize = 17f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(pal.text)
-            gravity = Gravity.CENTER
-            background = glassChip(BTN_R)
-            layoutParams = LinearLayout.LayoutParams(dp(BTN_H), dp(BTN_H))
-        })
-        row.addView(TextView(this).apply {
             text = "账号管理中枢"
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(9) }
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         })
         navItems = mutableListOf()
         // 三个独立导航键：白键 + 选中蓝，无外层轨道
@@ -297,7 +289,8 @@ class MainActivity : Activity() {
     /** 全站按键：白键（深色半透明白）+ 发丝描边；selected = 选中/运行中，蓝底。 */
     private fun glassChip(radius: Int, selected: Boolean = false): GradientDrawable =
         GradientDrawable().apply {
-            cornerRadius = radius.toFloat()
+            // 传入值一律按 dp 解释（此前直接当 px 用，真机上圆角几乎不可见）
+            cornerRadius = dp(radius).toFloat()
             if (selected) {
                 setColor(pal.primary)
             } else {
@@ -363,7 +356,8 @@ class MainActivity : Activity() {
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             setColor(color)
-            cornerRadius = radius.toFloat()
+            // 传入值按 dp 解释
+            cornerRadius = dp(radius).toFloat()
             if (stroke > 0) setStroke(stroke, strokeColor)
         }
 
@@ -379,7 +373,8 @@ class MainActivity : Activity() {
     /** 卡片面：纯色卡（浅色纯白 / 深色纯深）+ 发丝描边，配合 elevation 出投影。 */
     private fun glassSurface(radius: Int): GradientDrawable = GradientDrawable().apply {
         setColor(pal.card)
-        cornerRadius = radius.toFloat()
+        // 传入值按 dp 解释
+        cornerRadius = dp(radius).toFloat()
         setStroke(dp(1).coerceAtLeast(1), tint(pal.text, if (pal.night) 40 else 26))
     }
 
@@ -415,8 +410,16 @@ class MainActivity : Activity() {
         overviewContainer.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(56))
         overviewContainer.addView(overviewStats())
         // checkinhub 异地运行时：一键卡片换成数据刷新（任务由 GitHub 自动化执行，本地不重复提交）
-        overviewContainer.addView(if (checkinRemote) refreshPanel() else batchPanel())
+        overviewContainer.addView(if (checkinRemote) refreshPanel() else batchCard())
         overviewContainer.addView(expiryRiskPanel())
+    }
+
+    /** 总览页一键操作卡片：cardView 包裹批量面板，与下方卡片保持 GAP_CARD 间距。 */
+    private fun batchCard(): View {
+        val card = cardView()
+        card.addView(sectionTitle("一键操作"))
+        card.addView(batchPanel())
+        return card
     }
 
     private fun overviewStats(): View {
