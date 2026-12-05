@@ -1,0 +1,23 @@
+# Gradle / Android 构建缓存与本地配置
+*.iml
+.gradle/
+local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+app/build/
+
+# 签名私钥与口令（绝不能进公开仓库）
+*.jks
+*.keystore
+密钥/
+signing.properties
+
+# 发行版产物不入库，按 docs/packaging.md 本地构建
+发行版/
+
+# 环境变量文件
+.env

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.wbhub.manager'
+    compileSdk 34
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.wbhub.manager'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            // 口令不写死在脚本里，从本地 密钥/keystore.pass 读取（该目录 .gitignore 排除，不入库）
+            def ksFile = rootProject.file(System.getenv('WBHUB_KS') ?: '密钥/wbhub-release.jks')
+            def passFile = rootProject.file(System.getenv('WBHUB_KS_PASS_FILE') ?: '密钥/keystore.pass')
+            if (ksFile.exists() && passFile.exists()) {
+                storeFile ksFile
+                storePassword passFile.text.trim()
+                keyAlias 'wbhub'
+                keyPassword passFile.text.trim()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.21'
+    implementation 'com.google.zxing:core:3.5.3'
+}

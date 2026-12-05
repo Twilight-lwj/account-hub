@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>账号管理中枢 · UI 预览（深色顶栏版）</title>
+<style>
+/* =====================================================================
+   账号管理中枢 · UI 预览
+   本版：顶栏改为深色整块（状态栏 + 品牌行 + 三等分导航），与回测中枢截图一致；
+   移除原「积分 · 签到 · 派遣」副标题；底部 dock 取消，导航上移；
+   圆角收小一档、卡片间距整体收紧；只换皮、不换信息结构。
+   本文件为单文件预览，双击即可在浏览器打开；确认后再落地到 Kotlin。
+   ===================================================================== */
+:root{
+  --ink:#12161d;--paper:#f4f6fa;--surface:#ffffff;--surface-2:#f1f4f9;--surface-3:#e7ecf4;
+  --edge:#e4e9f1;--edge-strong:#cdd6e3;--muted:#6a7484;
+  --accent:#2f6fed;--on-accent:#ffffff;--accent-soft:#e8efff;
+  --income:#159a62;--income-soft:#e2f5ec;--violet:#6d5bd0;--violet-soft:#ece9fb;
+  --amber:#d9821f;--amber-soft:#fdefdc;
+  --pos:#d63b3b;--neg:#159a62;--warn:#d64545;--warn-soft:#fdecec;
+  --r-lg:16px;       /* 面板 / 弹层（统一 --r-panel 层） */
+  --r-md:12px;       /* 大卡片 / 图表卡（统一 --r-card-lg 层） */
+  --r-sm:10px;       /* 小卡片 / KPI 格（统一 --r-card-sm 层） */
+  --ctl-h:28px;      /* 按键高度 = 标题左侧 logo 高度（28） */
+  --r-btn:8px;       /* 按键 / 输入框圆角（统一按键层） */
+  /* 安全区令牌：真机上由壳注入真实 inset（WebView env() 支持不稳），预览壳内恒为 0 */
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --fs-btn:11px;     /* 全站按键字号统一 */
+  --shadow:none;
+  --fs:clamp(13px,3.4vw,15px);--fs-c:var(--fs);
+  --col-w:430px;
+  --bar-bg:#1e2733;--bar-ink:#ffffff;--bar-muted:#9fb3c8;
+  --bar-line:rgba(255,255,255,.30);--bar-chip:rgba(255,255,255,.08);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --ink:#e6edf3;--paper:#0d1117;--surface:#151b24;--surface-2:#1b2230;--surface-3:#242d3c;
+  --edge:#252d3b;--edge-strong:#3a4556;--muted:#8b95a7;
+  --accent:#6c9bff;--on-accent:#0d1117;--accent-soft:rgba(108,155,255,.16);
+  --income:#3ecf8e;--income-soft:rgba(62,207,142,.14);
+  --violet:#a89bff;--violet-soft:rgba(168,155,255,.16);
+  --amber:#f0a24a;--amber-soft:rgba(240,162,74,.16);
+  --pos:#ff6b6b;--neg:#3ecf8e;--warn:#ff6b6b;--warn-soft:rgba(255,107,107,.14);
+  --shadow:none;
+  --bar-bg:#1e2733;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{background:#dfe4ec}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans CJK SC","Microsoft YaHei","Segoe UI",Roboto,Arial,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px 10px 28px;gap:12px}
+
+/* ---------- 预览控制条（非 App UI，仅本预览文件用） ---------- */
+.preview-bar{width:100%;max-width:var(--col-w);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:#fff;border:1px solid #d8dee9;border-radius:16px;padding:9px 11px}
+.preview-bar b{font-size:13px;color:#12161d}
+.preview-bar .sp{flex:1}
+.preview-bar button{font:inherit;font-size:12px;padding:6px 10px;border:1px solid #d8dee9;border-radius:var(--r-btn);background:#f7f9fc;color:#12161d;cursor:pointer}
+.preview-bar button.on{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.preview-bar .hint{width:100%;font-size:11px;color:#6a7484;line-height:1.5}
+
+/* ---------- 手机外框 ---------- */
+.phone{width:100%;max-width:var(--col-w);height:min(860px,calc(100dvh - 150px));min-height:620px;
+  background:var(--paper);border:10px solid #1b2230;border-radius:36px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column}
+
+/* ---------- 深色顶栏：状态栏 + 品牌行（三等分导航） ---------- */
+.header{flex:0 0 auto;background:var(--bar-bg);color:var(--bar-ink)}
+.statusbar{height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:11px;color:var(--bar-ink);font-weight:600}
+.statusbar .r{display:flex;gap:5px;align-items:center;font-size:10px;color:var(--bar-muted)}
+.topbar{display:flex;align-items:center;gap:6px;padding:2px 10px 9px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0;flex:0 0 auto}
+.brand .logo{width:28px;height:28px;flex:0 0 auto;border-radius:var(--r-btn);background:linear-gradient(145deg,#5b9bff,#2f6fed);
+  display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.brand .logo svg{width:19px;height:19px;display:block}
+.brand h1{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--bar-ink);white-space:nowrap}
+.topnav{margin-left:auto;display:flex;gap:4px;flex:1 1 auto;max-width:200px;min-width:0}
+.topnav button{flex:1 1 0;min-width:0;height:var(--ctl-h);line-height:1;border-radius:var(--r-btn);border:1px solid var(--bar-line);
+  background:var(--bar-chip);color:#e8f0f8;font-size:var(--fs-btn);font-weight:600;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;transition:.14s}
+.topnav button:active{background:rgba(255,255,255,.2)}
+.topnav button.active{background:#fff;border-color:#fff;color:#1e2733;font-weight:800}
+
+/* ---------- 应用外框 ---------- */
+/* 卡片距屏幕间距统一基准（同回测中枢）：10px；窄屏 ≤380px 收 8px */
+.app{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:10px}
+@media(max-width:380px){.app{padding:8px}}
+.panel{flex:1 1 auto;min-height:0;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-lg);
+  overflow:hidden;display:flex;flex-direction:column}
+.flow{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 10px calc(56px + var(--sab, 0px));scrollbar-width:none}
+.flow::-webkit-scrollbar{display:none}
+
+[hidden]{display:none!important}
+
+/* ---------- 通用卡片 ---------- */
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px}
+.card.flat{background:var(--surface-2);border-color:transparent}
+.card-t{display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
+.card-t b{font-size:13.5px;color:var(--ink)}
+.card-t span{font-size:10.5px;color:var(--muted)}
+.muted{color:var(--muted)}
+.tiny{font-size:10.5px;line-height:1.55;color:var(--muted)}
+
+/* 汇总卡：三等分，移植自资产中枢 .asset-summary */
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.summary .cell{background:var(--surface-2);border-radius:var(--r-sm);padding:9px 6px;text-align:center;line-height:1.3;min-width:0}
+.summary .cell span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary .cell .lab{font-size:.8em;color:var(--muted)}
+.summary .cell .val{margin-top:3px;font-size:1.02em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.summary .cell .val.pos{color:var(--pos)}
+.summary .cell .val.neg{color:var(--neg)}
+.summary.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.summary + .summary{margin-top:6px}
+
+/* 大数余额块 */
+.balance{background:var(--accent-soft);border-radius:var(--r-md);padding:10px 12px 8px}
+.balance .lab{font-size:11px;color:var(--muted)}
+.balance .num{font-size:28px;font-weight:800;color:var(--accent);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:1px 0 2px;line-height:1.05}
+.balance .warn{font-size:11.5px;font-weight:600;color:var(--pos)}
+
+/* 分档行 */
+.tier{padding:6px 0 6px;border-bottom:1px solid var(--edge)}
+.tier:last-child{border-bottom:0;padding-bottom:2px}
+.tier .line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tier .line .n{font-size:12px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tier .line .v{font-size:12.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:5px;border-radius:5px;background:var(--surface-3);margin:5px 0 4px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.bar.g>i{background:var(--income)}
+.tier .meta{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* 账号头 */
+.acct-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:2px 0 7px}
+.acct-head .nm{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.acct-head .sub{font-size:10.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.chip{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:var(--r-sm);white-space:nowrap}
+.chip.ok{background:var(--income-soft);color:var(--income)}
+.chip.wait{background:var(--amber-soft);color:var(--amber)}
+
+/* 按钮 —— 移植资产中枢 .bx / .fbtn 的按压与配色 */
+.btnrow{display:flex;gap:8px;margin-top:9px}
+.btn{min-width:0;flex:1;height:var(--ctl-h);border-radius:var(--r-btn);font-size:var(--fs-btn);font-weight:600;
+  border:1px solid var(--edge);background:var(--surface-2);color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;transition:.12s}
+.btn:active{transform:scale(.97);background:var(--surface-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:active{background:var(--accent)}
+.btn.soft{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.btn.green{background:var(--income);border-color:var(--income);color:#fff}
+.btn.disabled{background:var(--surface-3);border-color:transparent;color:var(--muted);cursor:default}
+.btn.danger{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.btn.sm{height:var(--ctl-h);font-size:var(--fs-btn)}
+
+/* 四档外观：一行四等分，纯文本 */
+.theme-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:0}
+.theme-row .btn{padding:0 2px;font-size:var(--fs-btn);letter-spacing:-.02em;height:var(--ctl-h)}
+.theme-row .btn.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.linkrow{display:flex;justify-content:space-between;gap:4px;margin-top:9px;padding-top:8px;border-top:1px solid var(--edge)}
+.linkrow button{font:inherit;font-size:11px;color:var(--accent);background:none;border:0;cursor:pointer;padding:2px 4px}
+.linkrow button:last-child{color:var(--warn)}
+
+/* 派遣提示条（修复后：友好文案，不再弹原始 JSON） */
+.dispatch-note{margin-top:8px;border-radius:var(--r-sm);padding:7px 9px;font-size:11px;line-height:1.5;
+  background:var(--income-soft);color:var(--income);display:flex;gap:8px;align-items:flex-start}
+.dispatch-note .dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:var(--income);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+
+/* 风险行 */
+.riskrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge)}
+.riskrow:last-child{border-bottom:0}
+.riskrow .l{min-width:0}
+.riskrow .l b{font-size:12px;color:var(--ink);display:block}
+.riskrow .l span{font-size:10.5px;color:var(--muted)}
+.riskrow .r{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--pos);white-space:nowrap}
+
+/* ---------- 弹层 ---------- */
+.mask{position:absolute;inset:0;background:rgba(15,23,42,.42);z-index:40;opacity:0;pointer-events:none;transition:.2s}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--surface);border-top:1px solid var(--edge);
+  border-radius:var(--r-lg) var(--r-lg) 0 0;padding:13px 14px calc(16px + var(--sab, 0px));
+  transform:translateY(102%);transition:transform .26s cubic-bezier(.2,.8,.2,1);max-height:88%;overflow-y:auto}
+.sheet.on{transform:translateY(0)}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.sheet-h b{font-size:15px;color:var(--ink)}
+.sheet-h .x{width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--muted);border:0;cursor:pointer;font-size:16px}
+
+/* 内置授权页 mock */
+.authframe{border:1px solid var(--edge);border-radius:var(--r-lg);overflow:hidden;background:var(--surface-2)}
+.authframe .url{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--surface-3);font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.authframe .url .lock{color:var(--income)}
+.authframe .url .u{overflow:hidden;text-overflow:ellipsis}
+.authframe .pg{padding:9px 11px;text-align:center}
+.authframe .pg .logo{width:30px;height:30px;border-radius:var(--r-btn);background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;margin:0 auto 5px;font-size:13px}
+.authframe .pg .t{font-size:12.5px;font-weight:700;color:var(--ink)}
+.authframe .pg .s{font-size:10px;color:var(--muted);margin:2px 0 7px}
+.authframe .pg .field{height:26px;border-radius:var(--r-btn);background:var(--surface);border:1px solid var(--edge);margin-bottom:5px;display:flex;align-items:center;padding:0 10px;font-size:10.5px;color:var(--muted);text-align:left}
+.authframe .pg .go{height:27px;border-radius:var(--r-btn);background:var(--accent);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600}
+.authnote{margin-top:6px;font-size:10px;line-height:1.5;color:var(--muted);background:var(--surface-2);border-radius:var(--r-sm);padding:6px}
+.authnote b{color:var(--ink)}
+
+/* ---------- toast ---------- */
+.toast{position:absolute;left:50%;bottom:calc(14px + var(--sab, 0px));transform:translateX(-50%) translateY(10px);
+  background:#1f2937;color:#fff;padding:8px 12px;font-size:11.5px;border-radius:var(--r-md);
+  opacity:0;pointer-events:none;transition:.18s;z-index:99;max-width:calc(100% - 40px);line-height:1.45}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:#b32626}
+.toast.ok{background:#12664a}
+html[data-theme="dark"] .toast{background:#e6edf3;color:#0d1117}
+html[data-theme="dark"] .toast.err{background:#ff6b6b;color:#1a0d0d}
+html[data-theme="dark"] .toast.ok{background:#3ecf8e;color:#08150f}
+
+/* ---------- v2.0.0 玻璃质感（参考 iOS 控制中心） ---------- */
+html{background:linear-gradient(160deg,#e6ecf8 0%,#eef2fb 45%,#e4f1ee 100%)}
+.phone{
+  background:
+    radial-gradient(95% 62% at 8% 0%, rgba(150,190,255,.62), transparent 62%),
+    radial-gradient(82% 56% at 102% 24%, rgba(255,188,214,.52), transparent 64%),
+    radial-gradient(92% 60% at 18% 102%, rgba(160,236,214,.55), transparent 62%),
+    #eef2f9;
+  border-color:#0f141c;
+}
+.header{
+  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.58));
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  color:var(--ink);box-shadow:0 1px 0 rgba(20,34,66,.07),0 10px 24px rgba(20,34,66,.06);
+}
+.statusbar{color:var(--ink)}
+.statusbar .r{color:var(--muted)}
+.brand h1,.brand b{color:var(--ink)}
+.topnav{
+  background:rgba(120,140,172,.14);border:1px solid rgba(255,255,255,.7);
+  border-radius:var(--r-sm);padding:3px;gap:2px;
+}
+.topnav button{border:0;background:transparent;color:var(--muted)}
+.topnav button.active{
+  background:#fff;color:var(--ink);font-weight:800;
+  box-shadow:0 1px 4px rgba(20,34,66,.16);border:0;
+}
+.panel{background:transparent;border:0}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.72));
+  -webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 26px rgba(20,34,66,.11),0 1px 0 rgba(255,255,255,.7) inset;
+  border-radius:var(--r-md);
+}
+.card.flat{background:#e8f0fe;border-color:rgba(37,99,235,.14)}
+.summary .cell{background:#e8f0fe;border:1px solid rgba(37,99,235,.14)}
+.balance{background:rgba(47,111,237,.10);border:1px solid rgba(255,255,255,.6)}
+.btn{background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.8)}
+.btn.soft{background:rgba(47,111,237,.12);border-color:rgba(255,255,255,.6)}
+.sheet{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.84));
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -12px 34px rgba(20,34,66,.18)}
+
+html[data-theme="dark"]{--paper:#080b11}
+html[data-theme="dark"] body{background:#05070b}
+html[data-theme="dark"] .phone{
+  background:
+    radial-gradient(95% 62% at 6% 0%, rgba(40,80,168,.55), transparent 62%),
+    radial-gradient(82% 56% at 102% 24%, rgba(104,52,140,.45), transparent 64%),
+    radial-gradient(92% 60% at 16% 102%, rgba(18,104,100,.45), transparent 62%),
+    #080b11;
+  border-color:#000;
+}
+html[data-theme="dark"] .header{
+  background:linear-gradient(180deg,rgba(30,37,50,.78),rgba(18,23,32,.62));
+  box-shadow:0 1px 0 rgba(255,255,255,.06),0 12px 26px rgba(0,0,0,.45);
+}
+html[data-theme="dark"] .topnav{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.10)}
+html[data-theme="dark"] .topnav button.active{background:rgba(255,255,255,.22);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+html[data-theme="dark"] .card{
+  background:linear-gradient(180deg,rgba(40,48,64,.84),rgba(24,30,42,.78));
+  border-color:rgba(255,255,255,.10);
+  box-shadow:0 12px 28px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset;
+}
+html[data-theme="dark"] .card.flat{background:#1e2f4a;border-color:rgba(108,155,255,.22)}
+html[data-theme="dark"] .summary .cell{background:#1e2f4a;border-color:rgba(108,155,255,.22)}
+html[data-theme="dark"] .balance{background:#1e2f4a;border-color:rgba(108,155,255,.22)}
+html[data-theme="dark"] .btn.disabled{color:var(--muted)}
+html[data-theme="dark"] .btn:not(.primary):not(.green):not(.danger){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.10)}
+html[data-theme="dark"] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html[data-theme="dark"] .btn.green{background:var(--income);border-color:var(--income);color:#08150f}
+html[data-theme="dark"] .btn.soft{background:rgba(108,155,255,.16);border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .sheet{
+  background:linear-gradient(180deg,rgba(28,35,47,.94),rgba(18,23,32,.90));
+  border-top-color:rgba(255,255,255,.10);
+}
+
+/* ---------- v2.1 预览修订：灰白底 + 纯白卡片 + 白色按键/蓝色主操作 ---------- */
+html{background:#f2f4f8}
+body{background:#f2f4f8}
+.phone{
+  background:#f2f4f8;border-color:#0f141c;
+}
+.header{
+  background:#f2f4f8;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:none;
+}
+.topnav{background:none;border:0;padding:0;gap:6px}
+.topnav button{
+  border:1px solid rgba(15,23,42,.14);background:#fff;color:var(--ink);
+  box-shadow:0 2px 7px rgba(15,23,42,.06);
+}
+.topnav button:active{background:var(--surface-3)}
+.topnav button.active{
+  background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;
+  box-shadow:0 3px 10px rgba(37,99,235,.24);
+}
+.panel{background:#f2f4f8}
+.card{
+  background:#ffffff;
+  border:1px solid rgba(15,23,42,.08);
+  box-shadow:0 8px 22px rgba(15,23,42,.08);
+  border-radius:var(--r-md);
+}
+.card.flat{background:#ffffff;border-color:rgba(15,23,42,.10);box-shadow:none}
+.summary .cell{background:#ffffff;border:1px solid rgba(15,23,42,.10)}
+.balance{background:#ffffff;border:1px solid rgba(15,23,42,.10);border-radius:var(--r-md);padding:10px 12px 8px}
+.btn,.btn.primary,.btn.soft,.btn.green,.btn.disabled,.btn.danger,.theme-row .btn.active{
+  background:#ffffff;border:1px solid rgba(15,23,42,.14);
+  color:var(--ink);font-weight:600;
+  box-shadow:0 2px 7px rgba(15,23,42,.06);
+}
+.theme-row .btn.active,.acctswitch .btn.active,.btn.running{
+  background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;
+  box-shadow:0 3px 10px rgba(37,99,235,.24);
+}
+.btn.running{pointer-events:none}
+.btn.soft{color:var(--ink)}
+.btn.green{color:var(--ink)}
+.btn.danger{color:var(--warn)}
+.btn.disabled{color:var(--muted);cursor:default}
+.btn:not(.disabled):active{transform:scale(.97);background:var(--surface-3)}
+.btnrow.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.btnrow.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acctswitch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acctswitch .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:calc(var(--ctl-h) - 2px)}
+.sheet{background:#ffffff;border-top-color:rgba(15,23,42,.08)}
+.brand .logo{background:linear-gradient(180deg,#e2e6ed,#d4d9e2);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(15,23,42,.08)}
+.linkrow button{color:var(--sub)}
+
+html[data-theme="dark"] body{background:#0b0e14}
+html[data-theme="dark"] .phone{background:#0b0e14}
+html[data-theme="dark"] .panel{background:#0b0e14}
+html[data-theme="dark"] .app{background:#0b0e14}
+html[data-theme="dark"] .header{background:#0b0e14;box-shadow:none}
+html[data-theme="dark"] .topnav{background:none;border:0;padding:0;gap:6px}
+html[data-theme="dark"] .topnav button{
+  background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.14);color:var(--ink);
+  box-shadow:0 2px 7px rgba(0,0,0,.30);
+}
+html[data-theme="dark"] .topnav button.active{
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);
+  box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .card{
+  background:#151b24;border-color:rgba(255,255,255,.10);
+  box-shadow:0 12px 28px rgba(0,0,0,.45);
+}
+html[data-theme="dark"] .card.flat{background:#1a212c;border-color:rgba(255,255,255,.12);box-shadow:none}
+html[data-theme="dark"] .summary .cell{background:#1a212c;border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .balance{background:#1a212c;border-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .btn.primary,
+html[data-theme="dark"] .btn.soft,
+html[data-theme="dark"] .btn.green,
+html[data-theme="dark"] .theme-row .btn.active{
+  background:rgba(255,255,255,.10);
+  border-color:rgba(255,255,255,.14);color:var(--ink);
+  box-shadow:0 2px 7px rgba(0,0,0,.30);
+}
+html[data-theme="dark"] .theme-row .btn.active,
+html[data-theme="dark"] .acctswitch .btn.active,
+html[data-theme="dark"] .btn.running{
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);
+  box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .btn.soft,
+html[data-theme="dark"] .btn.green{color:var(--ink)}
+html[data-theme="dark"] .btn.danger{color:var(--warn)}
+html[data-theme="dark"] .btn.disabled{color:var(--muted)}
+html[data-theme="dark"] .btn:not(.disabled):active{background:rgba(255,255,255,.16)}
+html[data-theme="dark"] .brand .logo{background:linear-gradient(180deg,#3e4452,#303644);color:#e6edf3}
+html[data-theme="dark"] .sheet{background:#151b24;border-top-color:rgba(255,255,255,.10)}
+</style>
+</head>
+<body>
+
+<div class="preview-bar">
+  <b>UI 预览 · 深色顶栏版</b>
+  <span class="sp"></span>
+  <button id="pvLight" class="on" onclick="setTheme('light')">☀ 浅色</button>
+  <button id="pvDark" onclick="setTheme('dark')">☾ 深色</button>
+  <div class="hint">预览专用控制条（非 App 界面）。顶栏三等分导航、四档外观（日间/夜间/跟随系统/日出日落）、授权页与派遣交互均可点击体验；确认后再落地到 Kotlin 源码。</div>
+</div>
+
+<div class="phone">
+  <!-- 深色整块顶栏：状态栏 + 品牌 + 三等分导航 -->
+  <div class="header">
+    <div class="statusbar">
+      <span>10:30</span>
+      <span class="r">5G ▮▮▮ 45%</span>
+    </div>
+    <div class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 17.5L9 11L13 14.5L21 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 6H21V11" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h1>账号管理中枢</h1>
+      </div>
+      <nav class="topnav">
+        <button class="active" id="nav0" onclick="go(0)">总览</button>
+        <button id="nav1" onclick="go(1)">账号</button>
+        <button id="nav2" onclick="go(2)">设置</button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="panel">
+      <!-- ==================== 总览 ==================== -->
+      <div class="flow" id="page-overview">
+        
+        <div class="card">
+          <div class="card-t"><b>账号总览</b><span id="ovDate">· 12月2日</span></div>
+          <div class="summary two">
+            <div class="cell"><span class="lab">账号总数</span><span class="val">6</span></div>
+            <div class="cell"><span class="lab">有效积分合计</span><span class="val neg">12,486.50</span></div>
+          </div>
+          <div class="summary two">
+            <div class="cell"><span class="lab">30天内到期</span><span class="val pos">8,213.99</span></div>
+            <div class="cell"><span class="lab">最近到期日</span><span class="val" style="font-size:.9em">12-09</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>一键操作</b></div>
+          <div class="btnrow four" style="margin-top:2px">
+            <button class="btn" onclick="demoRun(this,'运行中…')">一键运行</button>
+            <button class="btn" onclick="demoRun(this,'签到中…')">一键签到</button>
+            <button class="btn" onclick="demoRun(this,'领奖中…')">一键领奖</button>
+            <button class="btn" onclick="demoRun(this,'派遣中…')">一键派遣</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>积分到期提醒</b><span>· 按最近到期日</span></div>
+          <div class="riskrow">
+            <div class="l"><b>Twilight5754</b><span>2026-12-09 到期 · 剩 6 天</span></div>
+            <div class="r">172.01</div>
+          </div>
+          <div class="riskrow">
+            <div class="l"><b>WorkBuddy_02</b><span>2026-12-14 到期 · 剩 11 天</span></div>
+            <div class="r">820.00</div>
+          </div>
+          <div class="riskrow">
+            <div class="l"><b>WorkBuddy_05</b><span>2026-12-21 到期 · 剩 18 天</span></div>
+            <div class="r">1,304.50</div>
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- ==================== 账号 ==================== -->
+      <div class="flow" id="page-account" hidden>
+        
+        <div class="btnrow three" style="margin-top:0">
+          <button class="btn" onclick="toast('扫码授权添加', 'ok')">扫码添加</button>
+          <button class="btn" onclick="openAuth()">授权页登录</button>
+          <button class="btn" onclick="toast('正在刷新实时状态…', 'ok')">刷新</button>
+        </div>
+
+        <div class="card" style="margin-top:8px">
+          <div class="card-t"><b>账号切换</b></div>
+          <div class="acctswitch">
+            <button class="btn active" data-acct="0" onclick="switchAcct(0)">Twilight5754</button>
+            <button class="btn" data-acct="1" onclick="switchAcct(1)">WorkBuddy_02</button>
+            <button class="btn" data-acct="2" onclick="switchAcct(2)">WorkBuddy_05</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:8px">
+          <div class="acct-head">
+            <div>
+              <div class="nm">Twilight5754</div>
+              <div class="sub">WorkBuddy · b2d9…e569</div>
+            </div>
+            <span class="chip ok">今日已签</span>
+          </div>
+
+          <div class="balance">
+            <div class="lab">积分余额</div>
+            <div class="num">2334.99</div>
+            <div class="warn">最近到期 2026-12-09 · 剩 6 天</div>
+          </div>
+
+          <div class="card flat" style="margin:7px 0 0;box-shadow:none">
+            <div class="card-t" style="margin-bottom:4px"><b>积分有效期分档</b></div>
+            <div class="tier">
+              <div class="line"><span class="n">套餐基础积分</span><span class="v">500 / 500</span></div>
+              <div class="bar"><i style="width:100%"></i></div>
+              <div class="meta">2026-12-31 到期 · 剩 29 天</div>
+            </div>
+            <div class="tier">
+              <div class="line"><span class="n">平台奖励积分（19笔）</span><span class="v">1834.99 / 2007</span></div>
+              <div class="bar g"><i style="width:91.5%"></i></div>
+              <div class="meta">已用 172.01 · 2026-12-09 到期 · 剩 6 天</div>
+            </div>
+          </div>
+
+          <div class="summary" style="margin-top:7px">
+            <div class="cell"><span class="lab">连续签到</span><span class="val">16天</span></div>
+            <div class="cell"><span class="lab">今日获得</span><span class="val">100</span></div>
+            <div class="cell"><span class="lab">30天到期</span><span class="val pos">2134.99</span></div>
+          </div>
+
+          <div class="card-t" style="margin:10px 0 0"><b>猫猫旅行</b><span>· 旅行中</span></div>
+          <div class="btnrow">
+            <button class="btn disabled">已签到</button>
+            <button class="btn green" onclick="simulateDispatch()">派遣</button>
+            <button class="btn soft" onclick="toast('领取：成功', 'ok')">领奖</button>
+          </div>
+
+          <div class="dispatch-note" id="dispatchNote">
+            <span class="dot">✓</span>
+            <span><b>派遣状态已识别：</b>该账号正在旅行中，一键派遣会自动跳过，不再弹出 HTTP 403 原始 JSON。</span>
+          </div>
+
+          <div class="linkrow">
+            <button onclick="toast('今日获得明细', 'ok')">今日获得</button>
+            <button onclick="toast('编辑账号', 'ok')">编辑</button>
+            <button onclick="toast('删除账号', 'err')">删除</button>
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- ==================== 设置 ==================== -->
+      <div class="flow" id="page-settings" hidden>
+        <div class="card">
+          <div class="card-t"><b>外观</b></div>
+          <div class="theme-row">
+            <button class="btn tbtn" data-mode="light">日间模式</button>
+            <button class="btn tbtn" data-mode="dark">夜间模式</button>
+            <button class="btn tbtn" data-mode="system">跟随系统</button>
+            <button class="btn tbtn" data-mode="solar">日出日落</button>
+          </div>
+          <div class="tiny" id="themeNote" style="margin-top:6px">切换后立即生效，偏好保存在本机。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>成长中心</b></div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn" onclick="demoRun(this,'执行中…')">执行成长任务</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>登录凭据</b><span>· 本机加密</span></div>
+          <div class="tiny" style="margin-bottom:6px">WorkBuddy 令牌与账号档案均由本机 Keystore 加密，不上传第三方服务器。</div>
+          <div class="summary two">
+            <div class="cell"><span class="lab">已登录账号</span><span class="val" style="font-size:.86em">6 个</span></div>
+            <div class="cell"><span class="lab">令牌状态</span><span class="val" style="font-size:.86em">6 个有效</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>数据</b></div>
+          <div class="tiny" style="margin-bottom:6px">账号与令牌用本机密钥加密存储，不上传。</div>
+          <div class="btnrow" style="margin-top:0"><button class="btn soft" onclick="toast('导出数据', 'ok')">导出数据</button><button class="btn soft" onclick="toast('导入备份', 'ok')">导入本应用备份</button></div>
+          <div class="btnrow"><button class="btn soft" onclick="toast('导入外部账号', 'ok')">导入外部账号</button><button class="btn danger" onclick="toast('日志已清空', 'ok')">清空日志</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>批量风控</b></div>
+          <div class="tiny">一键签到/派遣严格串行，相邻账号随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-t"><b>关于</b></div>
+          <div class="tiny">账号管理中枢 v2.0.2（versionCode 18）· 非官方个人工具，仅在本机管理你自己的账号。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 授权页弹层 -->
+  <div class="mask" id="authMask" onclick="closeAuth()"></div>
+  <div class="sheet" id="authSheet">
+    <div class="sheet-h"><b>授权页登录</b><button class="x" onclick="closeAuth()">×</button></div>
+    <div class="authframe">
+      <div class="url"><span class="lock">🔒</span><span class="u">www.workbuddy.cn/console/auth/login?platform=workbuddy&state=…</span></div>
+      <div class="pg">
+        <div class="logo">WB</div>
+        <div class="t">登录 WorkBuddy</div>
+        <div class="s">使用 OneID 账号授权登录</div>
+        <div class="field">手机号 / 验证码</div>
+        <div class="go">登录并授权</div>
+      </div>
+    </div>
+    <div class="authnote">
+      <b>内置方案：</b>用 App 内 WebView 顶层加载官方授权页（桌面 UA + 允许第三方 Cookie），拦截回调 URL 取 <code>state/code</code> 后复用现有 state→令牌交换逻辑，登录态留在 App 内。<br>
+      <b>降级方案：</b>若 OneID 触发风控/图形验证码或 WebView 加载失败，按钮下方提供「在浏览器打开」跳转系统浏览器完成登录，再回到 App 用扫码/导入方式接入。<br>
+      <span class="muted">官方无账号密码登录；授权页为第三方登录页，结构与风控可能随时调整。</span>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" onclick="closeAuth();toast('内置 WebView 加载授权页', 'ok')">内置授权页</button>
+      <button class="btn" onclick="closeAuth();toast('跳转系统浏览器打开授权页', 'ok')">在浏览器打开</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+function nowLabel(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  return `· ${d.getMonth()+1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+document.getElementById('ovDate').textContent=nowLabel();
+
+
+/* ---------- 账号切换（一行三个） ---------- */
+const ACCTS=[
+  {nm:'Twilight5754',sub:'WorkBuddy · b2d9…e569',num:'2334.99',warn:'最近到期 2026-12-09 · 剩 6 天',chip:'今日已签',chipCls:'chip ok',stats:['16天','100','2134.99'],travel:'· 旅行中'},
+  {nm:'WorkBuddy_02',sub:'WorkBuddy · 7c31…a4f2',num:'820.00',warn:'最近到期 2026-12-14 · 剩 11 天',chip:'待签到',chipCls:'chip wait',stats:['9天','0','820.00'],travel:'· 可派遣'},
+  {nm:'WorkBuddy_05',sub:'WorkBuddy · 1f08…c3d7',num:'1304.50',warn:'最近到期 2026-12-21 · 剩 18 天',chip:'今日已签',chipCls:'chip ok',stats:['31天','120','1304.50'],travel:'· 旅行中'}
+];
+function switchAcct(i){
+  const a=ACCTS[i]; if(!a) return;
+  document.querySelectorAll('[data-acct]').forEach(b=>{
+    const on=Number(b.getAttribute('data-acct'))===i;
+    b.classList.toggle('active',on);
+  });
+  const page=document.getElementById('page-account');
+  const set=(sel,txt)=>{const el=page.querySelector(sel); if(el) el.textContent=txt;};
+  set('.acct-head .nm',a.nm); set('.acct-head .sub',a.sub);
+  set('.balance .num',a.num); set('.balance .warn',a.warn);
+  const chip=page.querySelector('.acct-head .chip');
+  if(chip){chip.textContent=a.chip; chip.className=a.chipCls;}
+  const cells=page.querySelectorAll('.summary .cell .val');
+  a.stats.forEach((v,k)=>{ if(cells[k]) cells[k].textContent=v; });
+  const tl=page.querySelector('.card-t b + span');
+  if(tl && tl.textContent.indexOf('旅行')>=0) tl.textContent=a.travel;
+}
+
+function go(i){
+  ['overview','account','settings'].forEach((n,k)=>document.getElementById('page-'+n).hidden = (k!==i));
+  for(let k=0;k<3;k++) document.getElementById('nav'+k).classList.toggle('active',k===i);
+  document.querySelector('.flow:not([hidden])').scrollTop=0;
+}
+/* ---------- 主题引擎：日间 / 夜间 / 跟随系统 / 日出日落 ---------- */
+const THEME_KEY='wbhub_preview_theme';
+const mq=window.matchMedia('(prefers-color-scheme: dark)');
+let themeMode=(()=>{try{return localStorage.getItem(THEME_KEY)||'light'}catch(e){return 'light'}})();
+
+/* 日出日落近似：东八区基准 120°E / 30°N；落地 Android 时可替换为定位计算 */
+function sunTimes(d){
+  const start=new Date(d.getFullYear(),0,0);
+  const doy=Math.floor((d-start)/86400000);
+  const decl=23.45*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180;
+  const latR=30*Math.PI/180;
+  let c=-Math.tan(latR)*Math.tan(decl);
+  c=Math.max(-1,Math.min(1,c));
+  const half=Math.acos(c)*180/Math.PI/15;
+  return {rise:12-half,set:12+half};
+}
+function fmtHour(h){
+  const m=Math.round(h*60);
+  return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+}
+function sysDark(){return mq.matches}
+function resolveTheme(mode){
+  if(mode==='light'||mode==='dark') return mode;
+  if(mode==='system') return sysDark()?'dark':'light';
+  const t=sunTimes(new Date()), n=new Date();
+  const now=n.getHours()+n.getMinutes()/60;
+  return (now>=t.rise && now<t.set)?'light':'dark';
+}
+function themeNote(mode){
+  if(mode==='light') return '当前：日间模式 · 固定浅色，偏好保存在本机。';
+  if(mode==='dark') return '当前：夜间模式 · 固定深色，偏好保存在本机。';
+  if(mode==='system') return '当前：跟随系统 · 系统现为'+(sysDark()?'深色':'浅色')+'，自动同步。';
+  const t=sunTimes(new Date());
+  return '当前：日出日落 · 今日约 '+fmtHour(t.rise)+' 日出 / '+fmtHour(t.set)+' 日落（东八区基准），到达时间自动切换。';
+}
+function applyTheme(){
+  const r=resolveTheme(themeMode);
+  document.documentElement.setAttribute('data-theme',r);
+  document.getElementById('pvLight').classList.toggle('on',r==='light');
+  document.getElementById('pvDark').classList.toggle('on',r==='dark');
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('active',b.dataset.mode===themeMode));
+  document.getElementById('themeNote').textContent=themeNote(themeMode);
+}
+function setTheme(mode){
+  themeMode=mode;
+  try{localStorage.setItem(THEME_KEY,mode)}catch(e){}
+  applyTheme();
+  toast(({light:'已切到日间模式',dark:'已切到夜间模式',system:'已改为跟随系统',solar:'已改为日出日落'})[mode],'ok');
+}
+document.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.mode)));
+if(mq.addEventListener) mq.addEventListener('change',()=>{if(themeMode==='system') applyTheme()});
+else if(mq.addListener) mq.addListener(()=>{if(themeMode==='system') applyTheme()});
+setInterval(()=>{if(themeMode==='solar') applyTheme()},60000);
+applyTheme();
+let tt;
+function toast(msg,kind){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast on'+(kind?' '+kind:'');
+  clearTimeout(tt);tt=setTimeout(()=>el.className='toast',2600);
+}
+/* 演示：任务运行中按键变蓝，结束后恢复白色（真机对应 BatchRunner 执行中的 disabled+蓝底态） */
+function demoRun(btn,runningText){
+  if(btn.classList.contains('running')) return;
+  const old=btn.textContent;
+  btn.classList.add('running');btn.textContent=runningText||'执行中…';
+  toast('任务开始：串行 + 随机间隔，逐账号执行中','ok');
+  setTimeout(()=>{btn.classList.remove('running');btn.textContent=old;},2600);
+}
+function simulateDispatch(){
+  // 修复后：识别 already traveling(HTTP 403)，显示友好提示而非原始 JSON
+  const note=document.getElementById('dispatchNote');
+  note.style.background='var(--amber-soft)';note.style.color='var(--amber)';
+  note.querySelector('.dot').style.background='var(--amber)';
+  note.innerHTML='<span class="dot">!</span><span><b>已在旅行中：</b>该账号当前处于派遣状态，本次自动跳过（原 HTTP 403「already traveling」已转为友好提示）。</span>';
+  toast('派遣：该账号已在旅行中，已跳过','ok');
+}
+function openAuth(){
+  document.getElementById('authMask').classList.add('on');
+  document.getElementById('authSheet').classList.add('on');
+}
+function closeAuth(){
+  document.getElementById('authMask').classList.remove('on');
+  document.getElementById('authSheet').classList.remove('on');
+}
+</script>
+</body>
+</html>

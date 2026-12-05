@@ -1,0 +1,6 @@
+// 顶层构建脚本。
+// 版本组合取自本机已缓存、历史验证可用的 AGP 8.13.1 / Kotlin 2.2.21，避免联网下载。
+plugins {
+    id 'com.android.application' version '8.13.1' apply false
+    id 'org.jetbrains.kotlin.android' version '2.2.21' apply false
+}
