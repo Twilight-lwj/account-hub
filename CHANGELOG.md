@@ -2,6 +2,13 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.0.4 - 2026-12-06
+
+- 修复「导出数据」无法落文件的问题：新增「明文 JSON（保存到下载目录）」为首选项，直接写入公共 `Download/` 目录（API 29+ 走 MediaStore，无需存储权限），文件名 `账号管理中枢-备份-YYYYMMDD-HHmmss.json`；旧系统回退应用私有外部目录。复制到剪贴板 / 系统分享保留为备选。
+- 明文 JSON 默认携带登录凭据：每个账号附带 `token`（accessToken / refreshToken / domain 等完整 TokenBundle），`credentialCount` 记录凭据数，格式版本升至 2——供 checkinhub 自动化运行与跨设备恢复使用。
+- 导入侧同步支持凭据恢复：识别到 `token` 字段时随账号一并写回本机加密存储，导入确认弹窗显示恢复的凭据数量。
+- 安全提示：导出弹窗与保存成功弹窗均明示「凭据等同账号口令，请勿公开分享」。
+
 ## 1.0.3 - 2026-12-05
 
 - 修复：圆角令牌此前被当作像素直接写入（`cornerRadius = radius.toFloat()`），真机上 16px 仅约 5~6dp，「圆角过渡」调参看不到变化；`rounded()` / `glassSurface()` / `glassChip()` 三处统一改为内部按 dp 换算，面板 20 / 卡片 16 / 小卡片 12 / 按键 8dp 全部真实生效。

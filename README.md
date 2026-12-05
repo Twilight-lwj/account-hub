@@ -8,7 +8,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.0.3**（versionCode 4） |
+| 版本 | **v1.0.4**（versionCode 5） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 

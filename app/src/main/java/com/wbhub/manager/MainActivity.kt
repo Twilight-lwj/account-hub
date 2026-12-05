@@ -14,8 +14,11 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.content.ContentValues
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -1305,20 +1308,23 @@ class MainActivity : Activity() {
     private fun exportBackup() {
         if (accounts.isEmpty()) { toast("还没有数据"); return }
         val options = arrayOf(
+            "明文 JSON（保存到下载目录）",
             "明文 JSON（复制到剪贴板）",
-            "明文 JSON（分享/另存为文件）",
+            "明文 JSON（分享）",
             "加密备份（仅本机，复制剪贴板）"
         )
         AlertDialog.Builder(this)
             .setTitle("导出数据")
             .setMessage(
-                "明文 JSON 可跨设备导入（推荐，不含登录凭据，导入后重新授权）。\n\n" +
+                "明文 JSON 保存为文件（默认到 Download 目录），含登录凭据，\n可供 checkinhub 自动化或跨设备导入。\n\n" +
+                "注意：凭据等同账号口令，请勿公开分享。\n\n" +
                 "加密备份与本机密钥绑定，换机/卸载/清除应用数据后无法恢复。"
             )
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
-                    1 -> sharePlainJson()
+                    0 -> savePlainJsonToDownloads()
+                    1 -> { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
+                    2 -> sharePlainJson()
                     else -> exportEncrypted()
                 }
             }
@@ -1326,17 +1332,74 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** 明文备份 JSON：内部账号元数据，可跨设备导入（不含登录凭据）。 */
+    /** 明文备份 JSON：账号元数据 + 登录凭据（token），可跨设备导入 / 供 checkinhub 自动化使用。 */
     private fun buildPlainJson(): String {
         val arr = JSONArray()
-        accounts.forEach { arr.put(it.toJson()) }
+        var credCount = 0
+        accounts.forEach {
+            val obj = it.toJson()
+            val token = store.loadToken(it.id)
+            if (token != null) {
+                obj.put("token", token.toJson())
+                credCount++
+            }
+            arr.put(obj)
+        }
         val root = JSONObject().apply {
             put("format", "wbhub-accounts")
-            put("version", 1)
+            put("version", 2)
             put("exportedAt", nowLabel())
+            put("credentialCount", credCount)
             put("accounts", arr)
         }
         return root.toString(2)
+    }
+
+    /** 明文 JSON 直接写入公共下载目录（API 29+ 走 MediaStore，无需存储权限）。 */
+    private fun savePlainJsonToDownloads() {
+        val body = buildPlainJson()
+        val fileName = "账号管理中枢-备份-" +
+            SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date()) + ".json"
+        var savedPath: String? = null
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("系统拒绝了下载目录写入")
+                contentResolver.openOutputStream(uri)?.use { os ->
+                    os.write(body.toByteArray(Charsets.UTF_8))
+                    os.flush()
+                } ?: throw IllegalStateException("无法打开输出流")
+                savedPath = "Download/$fileName"
+            } else {
+                throw UnsupportedOperationException("旧系统走应用目录兜底")
+            }
+        } catch (e: Exception) {
+            // 兜底：写应用私有外部文件目录（无需权限，但用户不可直接浏览）
+            try {
+                val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    ?: throw IllegalStateException("外部存储不可用")
+                val f = java.io.File(dir, fileName)
+                f.writeText(body)
+                savedPath = f.absolutePath
+            } catch (e2: Exception) {
+                toast("保存失败：${e2.message ?: e.message ?: "未知错误"}")
+                return
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("已保存")
+            .setMessage(
+                "文件已保存：$savedPath\n\n" +
+                "包含 ${accounts.size} 个账号与登录凭据（含 accessToken / refreshToken）。\n" +
+                "凭据等同账号口令：供 checkinhub 自动化或跨设备导入使用，请勿公开分享。"
+            )
+            .setPositiveButton("知道了", null)
+            .show()
     }
 
     private fun exportEncrypted() {
@@ -1493,11 +1556,15 @@ class MainActivity : Activity() {
     private fun previewInternalImport(root: JSONObject, source: String) {
         val arr = root.optJSONArray("accounts") ?: JSONArray()
         val incoming = mutableListOf<AccountProfile>()
+        val tokens = mutableMapOf<String, TokenBundle>()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
             val profile = AccountProfile.fromJson(obj)
             if (profile.id.isBlank() && profile.alias.isBlank()) continue
             incoming += profile
+            obj.optJSONObject("token")?.let { tok ->
+                try { tokens[profile.id] = TokenBundle.fromJson(tok) } catch (_: Exception) {}
+            }
         }
         if (incoming.isEmpty()) {
             AlertDialog.Builder(this).setTitle("无法导入")
@@ -1511,22 +1578,24 @@ class MainActivity : Activity() {
             append("来源：$source\n识别到 ${incoming.size} 个账号（内部备份格式）\n")
             append("· 新增 $added 个\n")
             if (updated > 0) append("· 覆盖更新 $updated 个\n")
+            if (tokens.isNotEmpty()) append("· 随导入恢复登录凭据 ${tokens.size} 个\n")
             append("\n")
             append(incoming.take(8).joinToString("\n") { "· ${it.alias.ifBlank { it.id }}  ${it.platform}" })
             if (incoming.size > 8) append("\n…另有 ${incoming.size - 8} 个账号")
-            append("\n\n明文备份不含登录凭据，导入后请在对应账号上重新授权。")
+            if (tokens.isEmpty()) append("\n\n备份不含登录凭据，导入后请在对应账号上重新授权。")
         }
         AlertDialog.Builder(this).setTitle("确认导入").setMessage(message)
-            .setPositiveButton("导入 ${incoming.size} 个") { _, _ -> applyInternalImport(incoming) }
+            .setPositiveButton("导入 ${incoming.size} 个") { _, _ -> applyInternalImport(incoming, tokens) }
             .setNegativeButton("取消", null).show()
     }
 
-    private fun applyInternalImport(items: List<AccountProfile>) {
+    private fun applyInternalImport(items: List<AccountProfile>, tokens: Map<String, TokenBundle> = emptyMap()) {
         var added = 0; var updated = 0
         items.forEach { item ->
             val i = accounts.indexOfFirst { it.id == item.id }
             if (i >= 0) { accounts[i] = item; updated++ } else { accounts.add(item); added++ }
-        }
+            tokens[item.id]?.let { store.saveToken(item.id, it) }
+ }
         if (selectedId == null || accounts.none { it.id == selectedId }) selectedId = accounts.firstOrNull()?.id
         persist()
         states.clear()
