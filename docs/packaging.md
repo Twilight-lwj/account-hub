@@ -36,7 +36,7 @@
 
 ## 三、签名密钥
 
-**当前 v1.1.2 已使用本项目独立生成的 release 密钥签名**，不沿用 Android Debug 签名，也不沿用任何其它仓库的签名：
+**已使用本项目独立生成的 release 密钥签名**，不沿用 Android Debug 签名，也不沿用任何其它仓库的签名：
 
 | 项 | 值 |
 |---|---|
@@ -99,3 +99,21 @@ apksigner verify --print-certs 发行版/账号管理中枢-发行版1.0.8.apk |
 aapt dump badging 发行版/账号管理中枢-发行版1.0.8.apk | head -3
 ```
 
+## 六、版本号同步点
+
+版本号在 `app/build.gradle` 的 `versionName` / `versionCode` 定义，其余位置必须与之相同：
+
+| 位置 | 字段 |
+|---|---|
+| `app/build.gradle` | `versionName`、`versionCode`（每次发布 +1） |
+| `build.sh` | `APK_NAME` 里的产物版本 |
+| `README.md` | 当前版本表 |
+| `docs/features.md` | 当前版本行、产物名、`versionCode` / `versionName` 常量 |
+| `docs/packaging.md` | 产物名、模块配置行 |
+| `CHANGELOG.md` | 最新一条 |
+
+发版前跑一次版本一致性校验（`tools/check-version.py`），上表任一位置与 `versionName` 不一致即退出码 1：
+
+```bash
+python3 tools/check-version.py
+```

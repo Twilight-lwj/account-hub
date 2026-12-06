@@ -97,14 +97,16 @@
 ├── build.sh                      # 一键构建脚本
 ├── README.md / CHANGELOG.md / LICENSE / SECURITY.md / CONTRIBUTING.md
 ├── .gitignore
-└── docs/
-    ├── file-naming.md            # 文件命名规范
-    ├── privacy-security.md       # 源码隐私与安全规范
-    ├── upload-checklist.md       # 上传清单与推送前自检
-    ├── features.md               # 功能 / 数据口径 / 技术说明
-    ├── packaging.md              # 克隆 → 出包的可复跑步骤
-    ├── third-party-notices.md    # 上游协议与许可声明
-    └── ui-preview.html           # 界面设计稿（HTML mock）
+├── docs/
+│   ├── file-naming.md            # 文件命名规范
+│   ├── privacy-security.md       # 源码隐私与安全规范
+│   ├── upload-checklist.md       # 上传清单与推送前自检
+│   ├── features.md               # 功能 / 数据口径 / 技术说明
+│   ├── packaging.md              # 克隆 → 出包的可复跑步骤
+│   ├── third-party-notices.md    # 上游协议与许可声明
+│   └── ui-preview.html           # 界面设计稿（HTML mock）
+└── tools/
+    └── check-version.py          # 版本号一致性校验（发版前跑一次）
 ```
 
 ## 文档索引
