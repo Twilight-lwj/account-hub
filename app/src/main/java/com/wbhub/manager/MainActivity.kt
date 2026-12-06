@@ -28,6 +28,7 @@ import android.view.WindowManager
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.util.TypedValue
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -56,11 +57,11 @@ import java.util.TimeZone
 import kotlin.random.Random
 
 class MainActivity : Activity() {
-    // ===== 尺寸令牌：全站按键统一（2026-12-05 二调：按键加高 28→34，四层梯度面板20/卡片16/小卡片12/按键8）
-    // 按键高度 = 标题左侧 logo 高度（28dp），字号统一 11sp
-    private val BTN_H = 34
-    private val BTN_TEXT = 11f
-    private val BTN_R = 8
+    // ===== 尺寸令牌：全站按键统一（2026-12-06 v1.0.7：按键降高 34→28，字号 11→12sp，圆角 8→10）
+    // 按键文字溢出自动降字号（下限 8sp），与极简令牌预览 v12 同口径
+    private val BTN_H = 28
+    private val BTN_TEXT = 12f
+    private val BTN_R = 10
     // 统一四层圆角：面板/弹层 20 / 大卡片 16 / 小卡片 12 / 按键 8
     private val R_PANEL = 20
     private val R_CARD = 16
@@ -265,7 +266,7 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             text = "账号管理中枢"
-            textSize = 17f
+            textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
@@ -302,7 +303,7 @@ class MainActivity : Activity() {
                 setColor(pal.primary)
             } else {
                 setColor(if (pal.night) Color.argb(26, 255, 255, 255) else Color.WHITE)
-                setStroke(dp(1).coerceAtLeast(1), tint(pal.text, if (pal.night) 44 else 34))
+                setStroke(dp(1).coerceAtLeast(1), tint(pal.text, if (pal.night) 46 else 41))
             }
         }
 
@@ -353,6 +354,26 @@ class MainActivity : Activity() {
         includeFontPadding = false
         setPadding(0, 0, 0, 0)
         textSize = BTN_TEXT
+        // v1.0.7：按键文字溢出时自动降字号（下限 8sp，与预览 fitBtnText 同口径）
+        addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val tv = v as TextView
+            val s = tv.text?.toString() ?: return@addOnLayoutChangeListener
+            val avail = tv.width - tv.paddingLeft - tv.paddingRight
+            if (avail <= 0) return@addOnLayoutChangeListener
+            val cur = tv.textSize / resources.displayMetrics.scaledDensity
+            if (tv.paint.measureText(s) > avail) {
+                var f = cur
+                var guard = 24
+                while (guard-- > 0 && f > 8f && tv.paint.measureText(s) > avail) {
+                    f -= 0.5f
+                    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, f)
+                }
+            } else if (cur < BTN_TEXT) {
+                var f = BTN_TEXT
+                while (f > 8f && tv.paint.measureText(s) > avail) f -= 0.5f
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, f)
+            }
+        }
     }
 
     /** 给实色加透明度：玻璃卡片里的色块用半透明才不闷。 */
@@ -371,9 +392,9 @@ class MainActivity : Activity() {
     private fun cardView(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
-        // 玻璃卡片：半透明渐变面 + 1px 高光描边 + 12dp 圆角（大卡片层）+ 柔和投影
+        // v1.0.7：扁平卡片，去投影（与预览一致，靠面色 + 发丝描边分层）
         background = glassSurface(R_CARD)
-        elevation = dp(6).toFloat()
+        elevation = 0f
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(GAP_CARD) }
     }
 

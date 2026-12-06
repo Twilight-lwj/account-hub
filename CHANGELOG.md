@@ -2,6 +2,10 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.0.7 - 2026-12-06
+
+- 界面：与极简令牌预览 v12 对齐——色板切换为 zinc 中性令牌（日间 #f7f7f8 底/#18181b 字、夜间 #0a0a0b 底/#ececee 字，固化蓝日 #2f6fed / 夜 #3d7bfd）；按键统一 28dp 高、10dp 圆角、12sp 字号；顶栏标题加大到 18sp；卡片去投影改纯面色 + 发丝描边；按键文字溢出自动降字号（下限 8sp）。
+
 ## 1.0.6 - 2026-12-06
 
 - 新增 All-in 账号格式导出：导出弹层加「All-in 格式 · 保存到下载目录 / 选择保存位置」，生成 `all-in-accounts` v1 JSON（provider `workbuddy`，access/refresh/uid/expiresAt 按 All-in `AccountTransferCodec` 规则映射），可被 All-in App「导入账号」直接识别；原有明文 JSON v2 与加密备份不受影响。

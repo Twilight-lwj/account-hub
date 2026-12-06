@@ -71,17 +71,17 @@ object Theme {
 
     val light = Palette(
         night = false,
-        // 与 UI预览.html / 资产管理中枢统一令牌对齐（2026-12-05 统一规范）
-        bg = Color.rgb(244, 246, 250),        // --paper #f4f6fa
-        bgAlt = Color.rgb(237, 240, 246),
+        // 与 极简令牌预览 v12 / 三中枢统一令牌对齐（2026-12-06 zinc 中性色）
+        bg = Color.rgb(247, 247, 248),        // --paper #f7f7f8
+        bgAlt = Color.rgb(241, 241, 242),
         card = Color.rgb(255, 255, 255),      // --surface #ffffff
-        cardAlt = Color.rgb(241, 244, 249),   // --surface-2 #f1f4f9
-        text = Color.rgb(18, 22, 29),         // --ink #12161d
-        sub = Color.rgb(106, 116, 132),       // --muted #6a7484
-        faint = Color.rgb(152, 162, 179),     // --muted-2 #98a2b3
-        line = Color.rgb(228, 233, 241),      // --edge #e4e9f1
-        primary = Color.rgb(47, 111, 237),    // --accent #2f6fed
-        primarySoft = Color.rgb(232, 239, 255),   // --accent-soft #e8efff
+        cardAlt = Color.rgb(244, 244, 245),   // --surface-2 #f4f4f5
+        text = Color.rgb(24, 24, 27),         // --ink #18181b
+        sub = Color.rgb(113, 113, 122),       // --muted #71717a
+        faint = Color.rgb(161, 161, 170),     // --muted-2 #a1a1aa
+        line = Color.rgb(230, 230, 232),      // --edge #e6e6e8
+        primary = Color.rgb(47, 111, 237),    // --accent #2f6fed（选中/点击固化蓝）
+        primarySoft = Color.rgb(240, 240, 242),   // --accent-soft #f0f0f2
         onPrimary = Color.WHITE,
         green = Color.rgb(21, 154, 98),       // --income #159a62
         greenSoft = Color.rgb(226, 245, 236), // --income-soft #e2f5ec
@@ -89,7 +89,7 @@ object Theme {
         amberSoft = Color.rgb(253, 239, 220), // --amber-soft #fdefdc
         red = Color.rgb(214, 59, 59),         // --pos #d63b3b（涨红）
         redSoft = Color.rgb(253, 236, 236),   // --warn-soft #fdecec
-        chip = Color.rgb(231, 236, 244),      // --surface-3 #e7ecf4
+        chip = Color.rgb(236, 236, 238),      // --surface-3 #ececee
         shadow = Color.rgb(18, 30, 60),
         bar = BAR, barText = Color.WHITE, barMuted = BAR_MUTED, barLine = BAR_LINE, barChip = BAR_CHIP,
         // 底色纯白：玻璃必须靠「上白下冷灰的渐变 + 发丝描边 + 投影」才立得住
@@ -104,24 +104,24 @@ object Theme {
 
     val dark = Palette(
         night = true,
-        bg = Color.rgb(13, 17, 23),           // --paper #0d1117
-        bgAlt = Color.rgb(16, 20, 28),
-        card = Color.rgb(21, 27, 36),         // --surface #151b24
-        cardAlt = Color.rgb(27, 34, 48),      // --surface-2 #1b2230
-        text = Color.rgb(230, 237, 243),      // --ink #e6edf3
-        sub = Color.rgb(139, 149, 167),       // --muted #8b95a7
-        faint = Color.rgb(109, 127, 148),     // --muted-2 #6d7f94
-        line = Color.rgb(37, 45, 59),         // --edge #252d3b
-        primary = Color.rgb(108, 155, 255),   // --accent #6c9bff
-        primarySoft = Color.argb(41, 108, 155, 255),   // --accent-soft rgba(108,155,255,.16)
-        onPrimary = Color.rgb(13, 17, 23),    // --on-accent #0d1117
+        bg = Color.rgb(10, 10, 11),           // --paper #0a0a0b
+        bgAlt = Color.rgb(15, 15, 16),
+        card = Color.rgb(19, 19, 21),         // --surface #131315
+        cardAlt = Color.rgb(26, 26, 29),      // --surface-2 #1a1a1d
+        text = Color.rgb(236, 236, 238),      // --ink #ececee
+        sub = Color.rgb(143, 143, 150),       // --muted #8f8f96
+        faint = Color.rgb(113, 113, 122),     // --muted-2 #71717a
+        line = Color.rgb(35, 35, 38),         // --edge #232326
+        primary = Color.rgb(61, 123, 253),    // --accent #3d7bfd（暗色固化蓝）
+        primarySoft = Color.argb(26, 250, 250, 250),   // --accent-soft rgba(250,250,250,.10)
+        onPrimary = Color.WHITE,               // --on-accent #ffffff
         green = Color.rgb(62, 207, 142),      // --income #3ecf8e
         greenSoft = Color.argb(36, 62, 207, 142),      // --income-soft rgba(62,207,142,.14)
         amber = Color.rgb(240, 162, 74),      // --amber #f0a24a
         amberSoft = Color.argb(41, 240, 162, 74),      // --amber-soft rgba(240,162,74,.16)
         red = Color.rgb(255, 107, 107),       // --pos #ff6b6b
         redSoft = Color.argb(36, 255, 107, 107),       // --warn-soft rgba(255,107,107,.14)
-        chip = Color.rgb(36, 45, 60),         // --surface-3 #242d3c
+        chip = Color.rgb(34, 34, 38),         // --surface-3 #222226
         shadow = Color.rgb(0, 0, 0),
         bar = BAR, barText = Color.WHITE, barMuted = BAR_MUTED, barLine = BAR_LINE, barChip = BAR_CHIP,
         glass = Color.argb(168, 28, 35, 48),
