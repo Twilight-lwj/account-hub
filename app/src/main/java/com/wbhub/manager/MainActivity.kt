@@ -266,7 +266,8 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             text = "账号管理中枢"
-            textSize = 18f
+            // v1.0.8：顶栏标题对齐三中枢统一规格（与 am / pnl 同为 16px）
+            textSize = 16f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
@@ -507,7 +508,8 @@ class MainActivity : Activity() {
             text = if (stateRefreshing) "正在刷新…" else "就绪 · 共 ${accounts.size} 个账号（已登录 $logged 个）$fresh"
             textSize = 11f
             setTextColor(if (stateRefreshing) pal.primary else pal.faint)
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) }
+            // v1.0.8：状态行与标题、按键的间距拉开（对齐 acc v13 预览：6 / 12）
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) }
         }
         card.addView(refreshStatus)
         val b = primaryButton(if (stateRefreshing) "刷新中…" else "数据刷新") {
@@ -517,6 +519,7 @@ class MainActivity : Activity() {
             refreshStatus.text = "正在刷新 $logged 个账号…"
             refreshStatesAsync(force = true)
         }
+        b.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply { topMargin = dp(12) }
         card.addView(b)
         return card
     }
