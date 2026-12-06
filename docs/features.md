@@ -2,7 +2,7 @@
 
 发布日期：2026-12-02
 发布形态：**Android APK（Release 签名，独立密钥正式版）**；仓库只存源码与构建输入，产物不入库。
-当前版本：**v1.0.5（versionCode 6）**。
+当前版本：**v1.0.6（versionCode 7）**。
 
 > 本项目不是 WorkBuddy 官方产品，与官方无任何关联。所调用的登录 / 状态 / 签到 / 派遣接口来自第三方公开模块使用的非公开端点，随时可能变更或失效。仅供个人学习与技术研究使用，风险自负。
 
@@ -12,16 +12,21 @@
 |---|---|---|
 | `app/src/main/java/com/wbhub/manager/` | Kotlin 原生 View 工程源码（9 个源文件） | **是**（源码本体） |
 | `build.sh` | 一键构建脚本：临时目录编译 → APK 拷回 `发行版/` | **是**（构建输入） |
-| `发行版/账号管理中枢-发行版1.0.5.apk` | 安卓安装包，包名 `com.wbhub.manager`，versionCode 6，versionName 1.0.5，Release 签名（证书 SHA-256 前缀 719225a7…） | 否，本地构建，见 [packaging.md](packaging.md) |
+| `发行版/账号管理中枢-发行版1.0.6.apk` | 安卓安装包，包名 `com.wbhub.manager`，versionCode 7，versionName 1.0.6，Release 签名（证书 SHA-256 前缀 719225a7…） | 否，本地构建，见 [packaging.md](packaging.md) |
 > 没有网页版，也没有 AppImage：本项目是纯 Android 原生应用，所有界面由 Kotlin 代码构建，不存在内嵌 HTML 页。
 
 ## 二、使用方式
 
-1. 安装 `发行版/账号管理中枢-发行版1.0.5.apk`（Release 签名，首次安装需允许「安装未知来源应用」；与 2.0.x 及 1.x 同签名且 versionCode 递增，可直接覆盖安装）。
+1. 安装 `发行版/账号管理中枢-发行版1.0.6.apk`（Release 签名，首次安装需允许「安装未知来源应用」；与 2.0.x 及 1.x 同签名且 versionCode 递增，可直接覆盖安装）。
 2. **添加账号**：在「账号」页点「扫码添加」或「手机号登录」。手机号登录参考开源项目 wb2api 的短信协议（手机号 + 6 位验证码，免扫码；官方无账号密码接口，单号触发风控时需稍后重试）；也可在「设置」页导入 `all-in-accounts` v1 JSON。导入按 uid 去重，执行前给出「新增 / 更新」清单确认。
 3. **查看积分**：进入任一账号卡片查看余额与有效期；「总览」页汇总全部账号的有效积分与 30 天内到期风险。
 4. **批量操作**：在「设置 → 批量风控」点「运行签到任务」，二次确认后按保守风控串行执行（签到 → 领奖 → 派遣），执行中可随时点「停止当前批次」。总览页「数据刷新」按键可一键刷新全部已登录账号状态。
-5. **备份**：「设置 → 导出数据」提供五种方式：明文 JSON 保存到下载目录 / 自选保存位置 / 复制剪贴板 / 系统分享，以及加密备份（仅本机）。**明文 JSON 自 v1.0.4 起默认携带登录凭据**（accessToken / refreshToken 等完整 TokenBundle，`credentialCount` 计数，格式 v2），可跨设备导入并直接恢复凭据，也供 checkinhub 自动化读取；凭据等同账号口令，请勿公开分享。加密备份与本机密钥绑定，仅限同一次安装恢复，换机 / 清除应用数据后不可解密。
+5. **备份**：「设置 → 导出数据」提供七种方式：
+   - **本应用明文 JSON**（格式 v2，自 v1.0.4 起默认携带登录凭据 `credentialCount`，供 checkinhub 自动化与跨设备导入）：保存到下载目录 / 自选保存位置 / 复制剪贴板 / 系统分享。
+   - **All-in 账号格式**（`all-in-accounts` v1，provider `workbuddy`）：保存到下载目录 / 自选保存位置。导出的文件可直接被 [All-in](https://github.com/xunianooo/All-in) App「供应商 → workbuddy → 导入账号」识别，access/refresh/uid 等字段按 All-in 的 `AccountTransferCodec` 规则映射。
+   - **加密备份**：复制剪贴板，与本机密钥绑定，仅限同一次安装恢复，换机 / 清除应用数据后不可解密。
+
+   凭据等同账号口令，请勿公开分享。
 
 账号令牌与档案均保存在本机，不上传任何第三方服务器。
 
@@ -104,7 +109,7 @@
 | `app/src/main/java/com/wbhub/manager/*.kt` | 全部业务源码（9 个文件） |
 | `app/src/main/AndroidManifest.xml` | 包名、网络权限、启动 Activity |
 | `app/src/main/res/` | 应用名、主题、五密度图标与自适应图标（黑底白字大写 WB） |
-| `app/build.gradle` / `build.gradle` / `settings.gradle` / `gradle.properties` | Gradle 工程配置；版本常量 `versionCode 6` / `versionName '1.0.5'` 在此 |
+| `app/build.gradle` / `build.gradle` / `settings.gradle` / `gradle.properties` | Gradle 工程配置；版本常量 `versionCode 7` / `versionName '1.0.6'` 在此 |
 | `build.sh` | 复制工程到 `mktemp -d` 全新目录编译，再拷回 `发行版/`；规避本机 Gradle 同目录二次运行卡死 |
 | `密钥/` | 本项目的独立 release 签名密钥（`wbhub-release.jks`）与口令（`keystore.pass`），**本地不入库**；`build.sh` 会复制到临时目录用于签名 |
 

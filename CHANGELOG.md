@@ -2,6 +2,11 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.0.6 - 2026-12-06
+
+- 新增 All-in 账号格式导出：导出弹层加「All-in 格式 · 保存到下载目录 / 选择保存位置」，生成 `all-in-accounts` v1 JSON（provider `workbuddy`，access/refresh/uid/expiresAt 按 All-in `AccountTransferCodec` 规则映射），可被 All-in App「导入账号」直接识别；原有明文 JSON v2 与加密备份不受影响。
+- 修复导出弹层在夜间模式白底白字：App 主题由自绘 `pal` 色板切换、Activity 系统主题恒为 Material Light，系统 AlertDialog 的背景不跟随夜间模式。导出弹层改为完全自绘 `Dialog`（背景 `pal.card`、标题 `pal.text`、说明 `pal.sub`、按钮 `glassChip`、取消键同款），日间黑字白底、夜间白字黑底，并去掉系统窗口白底避免圆角露白。
+
 ## 1.0.5 - 2026-12-06
 
 - 修复「导出数据」弹层在真机上只显示「取消」、四个选项都看不到的问题：根因是系统 AlertDialog 同时设置长 `setMessage` 与 4 个 `setItems`，小屏 / 大字体下列表区被测量成 0 高。改为自定义 View 逐项铺全宽按钮，选项始终可见可点，并跟随明暗主题配色。

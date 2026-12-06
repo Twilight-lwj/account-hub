@@ -52,6 +52,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.UUID
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.random.Random
 
 class MainActivity : Activity() {
@@ -106,6 +107,8 @@ class MainActivity : Activity() {
         set(v) = miscPrefs.edit().putBoolean("checkin_remote", v).apply()
     private val REQ_IMPORT_FILE = 1001
     private val REQ_EXPORT_FILE = 1002
+    // 导出目标格式：false = 本应用中明文备份(v2)，true = All-in 账号格式(all-in-accounts v1)
+    private var exportForAllIn = false
     private val themeTick = Handler(Looper.getMainLooper())
     private var lastNight: Boolean = false
 
@@ -1313,62 +1316,85 @@ class MainActivity : Activity() {
      */
     private fun exportBackup() {
         if (accounts.isEmpty()) { toast("还没有数据"); return }
-        val box = LinearLayout(this).apply {
+        // 完全自绘：标题/说明/按钮/取消全部用 pal 着色。
+        // 若用系统 AlertDialog，背景由系统主题（恒 Material.Light）决定，夜间模式会出现白底白字。
+        val dialog = Dialog(this)
+        val rootL = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(2))
+            setPadding(dp(18), dp(16), dp(18), dp(14))
+            background = rounded(pal.card, R_PANEL)
+            layoutParams = LinearLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels * 0.92f).toInt(), WRAP_CONTENT
+            )
         }
-        box.addView(TextView(this).apply {
+        rootL.addView(TextView(this).apply {
+            text = "导出数据"
+            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+        })
+        rootL.addView(TextView(this).apply {
             text = "明文 JSON 含登录凭据（accessToken / refreshToken），供 checkinhub 自动化与跨设备导入；" +
                 "凭据等同账号口令，请勿公开分享。\n加密备份与本机密钥绑定，换机 / 卸载 / 清数据后不可恢复。"
             textSize = 11.5f
             setTextColor(pal.sub)
-            setPadding(0, 0, 0, dp(10))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
         })
-        var dialog: AlertDialog? = null
         fun addOption(label: String, action: () -> Unit) {
-            box.addView(buttonView().apply {
+            rootL.addView(buttonView().apply {
                 text = label
                 setTextColor(pal.text)
                 background = glassChip(BTN_R)
                 setPadding(dp(10), 0, dp(10), 0)
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply {
-                    bottomMargin = dp(8)
+                    topMargin = dp(9)
                 }
-                setOnClickListener { dialog?.dismiss(); action() }
+                setOnClickListener { dialog.dismiss(); action() }
             })
         }
-        addOption("明文 JSON · 保存到下载目录") { savePlainJsonToDownloads() }
-        addOption("明文 JSON · 选择保存位置") { pickExportFile() }
+        addOption("明文 JSON · 保存到下载目录") { exportForAllIn = false; savePlainJsonToDownloads() }
+        addOption("明文 JSON · 选择保存位置") { exportForAllIn = false; pickExportFile() }
         addOption("明文 JSON · 复制到剪贴板") { copyToClipboard(buildPlainJson()); toast("明文 JSON 已复制") }
         addOption("明文 JSON · 分享") { sharePlainJson() }
+        addOption("All-in 格式 · 保存到下载目录") { exportForAllIn = true; savePlainJsonToDownloads() }
+        addOption("All-in 格式 · 选择保存位置") { exportForAllIn = true; pickExportFile() }
         addOption("加密备份 · 复制剪贴板（仅本机）") { exportEncrypted() }
-        val scroll = ScrollView(this).apply { addView(box) }
-        dialog = AlertDialog.Builder(this)
-            .setTitle("导出数据")
-            .setView(scroll)
-            .setNegativeButton("取消", null)
-            .create()
-        dialog?.show()
+        rootL.addView(glassButton("取消") { dialog.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(BTN_H)).apply { topMargin = dp(12) }
+        })
+        val scroll = ScrollView(this).apply { addView(rootL) }
+        dialog.setContentView(scroll)
+        // 去掉系统窗口默认白底，避免夜间模式圆角外露出白色边框
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.show()
     }
 
     /** 系统文件选择器（ACTION_CREATE_DOCUMENT）：让用户自选保存位置与文件名。 */
     private fun pickExportFile() {
-        val fileName = "账号管理中枢-备份-" +
-            SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date()) + ".json"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, fileName)
+            putExtra(Intent.EXTRA_TITLE, exportFileName())
         }
         try { startActivityForResult(intent, REQ_EXPORT_FILE) }
         catch (e: Exception) { toast("没有可用的文件选择器") }
     }
 
-    /** 把明文 JSON 写入用户通过系统选择器指定的 Uri。 */
+    /** 导出文件名：按目标格式区分，避免两类文件混淆。 */
+    private fun exportFileName(): String {
+        val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())
+        return if (exportForAllIn) "账号管理中枢-AllIn账号-$ts.json" else "账号管理中枢-备份-$ts.json"
+    }
+
+    /** 按当前目标格式生成导出内容。 */
+    private fun buildExportJson(): String = if (exportForAllIn) buildAllInJson() else buildPlainJson()
+
+    /** 把导出的 JSON 写入用户通过系统选择器指定的 Uri。 */
     private fun writePlainJsonToUri(uri: Uri) {
         try {
+            val body = buildExportJson()
+            if (body.isBlank()) return
             contentResolver.openOutputStream(uri)?.use { os ->
-                os.write(buildPlainJson().toByteArray(Charsets.UTF_8))
+                os.write(body.toByteArray(Charsets.UTF_8))
                 os.flush()
             } ?: throw IllegalStateException("无法写入所选位置")
             AlertDialog.Builder(this)
@@ -1407,11 +1433,62 @@ class MainActivity : Activity() {
         return root.toString(2)
     }
 
-    /** 明文 JSON 直接写入公共下载目录（API 29+ 走 MediaStore，无需存储权限）。 */
+    /**
+     * All-in（xunianooo/All-in）账号导入格式：all-in-accounts v1。
+     * 依据 All-in AccountTransferCodec：
+     *  - format="all-in-accounts" / version=1 / providers:[{id:"workbuddy",accounts,keys}]
+     *  - token 必须是字符串（嵌套对象会被判「凭据字段类型不正确」）；
+     *    access/refresh 由别名规则归一，这里直接写全，避免歧义。
+     *  - uid = 账号身份；type=oauth；enabled 为布尔；expiresAt 必须非负整数。
+     *  - 只有拿到凭据的账号才导出（All-in 缺 token 会判「缺少访问凭据」）。
+     */
+    private fun buildAllInJson(): String {
+        val accountsArr = JSONArray()
+        var count = 0
+        accounts.forEach { acc ->
+            val token = store.loadToken(acc.id) ?: return@forEach
+            val access = token.accessToken.trim()
+            if (access.isBlank()) return@forEach
+            val uid = acc.openId.ifBlank { token.openId }
+            val entry = JSONObject().apply {
+                put("id", acc.id)
+                put("name", acc.alias.ifBlank { "WorkBuddy 账号 ${acc.id.take(8)}" })
+                put("type", "oauth")
+                put("token", access)
+                put("access", access)
+                if (token.refreshToken.isNotBlank()) put("refresh", token.refreshToken)
+                if (uid.isNotBlank()) put("uid", uid)
+                if (token.tokenType.isNotBlank()) put("tokenType", token.tokenType)
+                if (token.expiresAt > 0) put("expiresAt", token.expiresAt)
+                if (token.domain.isNotBlank()) put("domain", token.domain)
+                put("enabled", true)
+            }
+            accountsArr.put(entry)
+            count++
+        }
+        if (count == 0) { toast("没有可导出的登录凭据，请先添加已登录账号"); return "" }
+        val provider = JSONObject().apply {
+            put("id", "workbuddy")
+            put("accounts", accountsArr)
+            put("keys", JSONArray())
+        }
+        val utc = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        utc.timeZone = TimeZone.getTimeZone("UTC")
+        val root = JSONObject().apply {
+            put("format", "all-in-accounts")
+            put("version", 1)
+            put("exportedAt", utc.format(Date()))
+            put("notice", "包含登录凭据；仅保存到可信位置。导入不代表凭据仍有效。")
+            put("providers", JSONArray().put(provider))
+        }
+        return root.toString(2) + "\n"
+    }
+
+    /** 按当前格式直接写入公共下载目录（API 29+ 走 MediaStore，无需存储权限）。 */
     private fun savePlainJsonToDownloads() {
-        val body = buildPlainJson()
-        val fileName = "账号管理中枢-备份-" +
-            SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date()) + ".json"
+        val body = buildExportJson()
+        if (body.isBlank()) return
+        val fileName = exportFileName()
         var savedPath: String? = null
         try {
             if (Build.VERSION.SDK_INT >= 29) {
