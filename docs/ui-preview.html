@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>账号管理中枢 · UI 预览（墨账 v1.1.0）</title>
+<style>
+/* =====================================================================
+   账号管理中枢 · UI 预览 · 墨账 Ink Ledger
+   色板 / 圆角 / 按键尺寸取自《墨账设计系统》（与回测中枢、资产管理中枢同一套令牌）：
+     页面 #ffffff/#000000 · 卡片 #eef0f4/#242424 · 主色 #3f49ad/#5b68d6
+     圆角 面板18 / 卡片14 / 按键10 · 按键高 28px
+   本版对齐 App 当前结构（总览 / 账号 / 设置），并落地四项改动：
+     ① 下线 checkinhub 异地运行（开关与配套「数据刷新」卡一并移除）
+     ② 积分到期提醒卡：标题右侧新增「刷新」
+     ③ 一键操作卡：运行中显示进程（进度条 + 百分比 + 当前账号）
+     ④ 设置页移除「成长中心」
+   单文件、零外部依赖，双击即可在浏览器打开；确认后再落地 Kotlin。
+   ===================================================================== */
+:root{
+  --bg:#ffffff; --card:#eef0f4;
+  --ink:#1a2231; --ink2:#5b6880; --ink3:#8b96a8;
+  --line:#dfe3eb; --edge:#d4d9e2; --edge-strong:#c2c9d6;
+  --surface-2:#e9ebf2; --surface-3:#dfe3eb;
+  --accent:#3f49ad; --accent-soft:#e9ebfa; --accent-line:#c3c9ec; --on-accent:#ffffff;
+  --red:#c62828; --green:#0f8a5f; --amber:#a86412;
+  --red-soft:#fdeaea; --green-soft:#e6f4ee; --amber-soft:#f7ecdc;
+  --btn-bg:#ffffff; --btn-ink:#1a2231; --btn-edge:rgba(26,34,49,.16);
+  --r-panel:18px; --r-card:14px; --r-sm:10px; --r-btn:10px;
+  --btn-h:28px; --btn-fs:11px;
+  --font:"Nunito","Yuanti SC","YouYuan","幼圆","Hiragino Sans GB","PingFang SC","Microsoft YaHei",sans-serif;
+  --shadow:0 1px 2px rgba(26,34,49,.05);
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#000000; --card:#242424;
+  --ink:#ededed; --ink2:#9e9e9e; --ink3:#8a8a8a;
+  --line:#333333; --edge:#383838; --edge-strong:#4a4a4a;
+  --surface-2:#1a1a1a; --surface-3:#2e2e2e;
+  --accent:#5b68d6; --accent-soft:rgba(91,104,214,.15); --accent-line:rgba(91,104,214,.35);
+  --red:#ff6b6b; --green:#34d399; --amber:#e5a54b;
+  --red-soft:rgba(255,107,107,.14); --green-soft:rgba(52,211,153,.14); --amber-soft:rgba(229,165,75,.14);
+  --btn-bg:#000000; --btn-ink:#ededed; --btn-edge:rgba(255,255,255,.24);
+  --shadow:none;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{background:#e7e9ef}
+html[data-theme="dark"]{background:#0a0a0a}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:14px 10px 30px;background:transparent;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 预览控制条（非 App 界面） ---------- */
+.pvbar{
+  width:100%;max-width:430px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);padding:9px 11px;
+}
+.pvbar b{font-size:12px}
+.pvbar .sp{flex:1}
+.pvbar button{
+  height:24px;padding:0 10px;border-radius:8px;font-size:11px;font-weight:600;
+  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
+}
+.pvbar button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pvbar .hint{flex:1 0 100%;font-size:11px;color:var(--ink2);line-height:1.5}
+
+/* ---------- 手机壳 ---------- */
+.phone{
+  width:100%;max-width:430px;background:var(--bg);border-radius:26px;overflow:hidden;
+  border:1px solid var(--line);box-shadow:0 10px 34px -18px rgba(26,34,49,.45);
+}
+.statusbar{display:flex;justify-content:space-between;padding:8px 16px 2px;font-size:11px;color:var(--ink2)}
+.topbar{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
+.brand{font-size:16px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.nav{display:flex;flex:1;gap:6px}
+.nav button{
+  flex:1;height:var(--btn-h);border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
+  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
+}
+.nav button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+
+.app{padding:2px 10px 16px}
+.flow{display:flex;flex-direction:column}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow);
+}
+.card.flat{background:var(--surface-2);border-color:transparent;box-shadow:none}
+.card-t{
+  display:flex;align-items:center;gap:8px;margin-bottom:7px;
+  font-size:14.5px;font-weight:700;line-height:1.3;
+}
+.card-t b{font-weight:700}
+.card-t .sub{font-size:12px;font-weight:600;color:var(--ink3)}
+.card-t .sp{flex:1}
+.tact{
+  height:var(--btn-h);padding:0 10px;border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
+  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);white-space:nowrap;
+}
+.tact:active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.tiny{font-size:11px;color:var(--ink2);line-height:1.55}
+.faint{font-size:11px;color:var(--ink3);line-height:1.55}
+
+/* ---------- 统计格 ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid + .grid{margin-top:8px}
+.cell{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:9px 9px 8px;min-width:0;
+}
+.cell .lab{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .val{font-size:18px;font-weight:700;margin-top:5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .val.sm{font-size:14px;margin-top:6px}
+
+/* ---------- 按键行 ---------- */
+.btnrow{display:flex;gap:6px;margin-top:9px}
+.btnrow.first{margin-top:0}
+.btn{
+  flex:1;height:var(--btn-h);border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
+  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;
+}
+.btn:active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.btn.strong{font-weight:700}
+.btn.running{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn[disabled]{opacity:.55}
+.btn.danger{color:var(--red)}
+
+/* ---------- 一键操作：运行进程 ---------- */
+.batch{margin-top:2px}
+.batch-status{font-size:11px;color:var(--ink3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-status.live{color:var(--accent);font-weight:600}
+.batch-bar{
+  height:6px;border-radius:3px;background:var(--surface-3);margin-top:7px;overflow:hidden;
+  display:none;
+}
+.batch-bar.on{display:block}
+.batch-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .28s ease}
+.batch-stop{
+  display:none;margin-top:8px;width:100%;height:var(--btn-h);border-radius:var(--r-btn);
+  font-size:var(--btn-fs);font-weight:600;color:var(--red);background:var(--red-soft);
+}
+.batch-stop.on{display:block}
+
+/* ---------- 到期提醒行 ---------- */
+.risk{display:flex;align-items:center;gap:10px;padding:7px 0}
+.risk + .risk{border-top:1px solid var(--line)}
+.risk .l{flex:1;min-width:0}
+.risk .l b{display:block;font-size:13px;font-weight:700}
+.risk .l span{display:block;font-size:11px;margin-top:2px;color:var(--amber)}
+.risk .l span.hot{color:var(--red)}
+.risk .r{font-size:15px;font-weight:700;color:var(--amber);white-space:nowrap}
+.risk .r.hot{color:var(--red)}
+
+/* ---------- 账号页 ---------- */
+.acct-switch{display:flex;gap:6px}
+.acct-switch .btn{flex:1}
+.acct-head{display:flex;align-items:flex-start;gap:10px}
+.acct-head .nm{font-size:15px;font-weight:800}
+.acct-head .sub{font-size:11px;color:var(--ink2);margin-top:2px}
+.chip{
+  margin-left:auto;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;
+  background:var(--green-soft);color:var(--green);white-space:nowrap;
+}
+.balance{margin-top:10px}
+.balance .lab{font-size:11px;color:var(--ink2)}
+.balance .num{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
+.balance .warn{font-size:11px;color:var(--red);margin-top:3px}
+.tier{margin-top:8px}
+.tier .line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);gap:8px}
+.tier .line .v{color:var(--ink);font-weight:600;white-space:nowrap}
+.tier .bar{height:5px;border-radius:3px;background:var(--surface-3);margin-top:5px;overflow:hidden}
+.tier .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.tier .bar i.g{background:var(--green)}
+.tier .meta{font-size:10.5px;color:var(--ink3);margin-top:4px}
+
+/* ---------- 设置页 ---------- */
+.theme-row{display:flex;gap:5px}
+.theme-row .btn{flex:1}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);
+  background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;
+  padding:8px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:9;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="pvbar">
+  <b>UI 预览 · 墨账 v1.1.0</b>
+  <span class="sp"></span>
+  <button id="pvLight" class="on" onclick="setTheme('light')">☀ 浅色</button>
+  <button id="pvDark" onclick="setTheme('dark')">☾ 深色</button>
+  <div class="hint">
+    预览专用控制条（非 App 界面）。四项改动均可点验：到期卡右上「刷新」；一键卡片运行进程（点任一「一键…」键，看进度条与百分比，总览与设置两处同步）；设置页已无「成长中心」；全站无 checkinhub 异地运行入口。
+  </div>
+</div>
+
+<div class="phone">
+  <div class="statusbar"><span>10:30</span><span>5G ▮▮▮ 45%</span></div>
+  <div class="topbar">
+    <div class="brand">账号管理中枢</div>
+    <nav class="nav">
+      <button id="nav0" class="active" onclick="go(0)">总览</button>
+      <button id="nav1" onclick="go(1)">账号</button>
+      <button id="nav2" onclick="go(2)">设置</button>
+    </nav>
+  </div>
+
+  <div class="app">
+
+    <!-- ==================== 总览 ==================== -->
+    <div class="flow" id="page-0">
+      <div class="card">
+        <div class="card-t"><b>账号总览</b><span class="sub">· 12月11日</span></div>
+        <div class="grid">
+          <div class="cell"><div class="lab">账号总数</div><div class="val">6</div></div>
+          <div class="cell"><div class="lab">有效积分合计</div><div class="val" style="color:var(--green)">12,486.50</div></div>
+        </div>
+        <div class="grid">
+          <div class="cell"><div class="lab">30天内到期</div><div class="val" style="color:var(--amber)">8,213.99</div></div>
+          <div class="cell"><div class="lab">最近到期日</div><div class="val sm">12-19</div></div>
+        </div>
+      </div>
+
+      <!-- ③ 一键操作：运行中显示进程 -->
+      <div class="card">
+        <div class="card-t"><b>一键操作</b></div>
+        <div class="batch" data-batch>
+          <div class="batch-status" data-status>就绪 · 共 6 个账号</div>
+          <div class="batch-bar" data-bar><i></i></div>
+          <div class="btnrow">
+            <button class="btn strong" data-act="运行" onclick="runBatch(this,'运行')">一键运行</button>
+            <button class="btn" data-act="签到" onclick="runBatch(this,'签到')">一键签到</button>
+            <button class="btn" data-act="领奖" onclick="runBatch(this,'领奖')">一键领奖</button>
+            <button class="btn" data-act="派遣" onclick="runBatch(this,'派遣')">一键派遣</button>
+          </div>
+          <button class="batch-stop" data-stop onclick="stopBatch()">停止当前批次</button>
+        </div>
+      </div>
+
+      <!-- ② 到期卡：标题右侧刷新 -->
+      <div class="card">
+        <div class="card-t">
+          <b>积分到期提醒</b><span class="sub">· 按最近到期日</span>
+          <span class="sp"></span>
+          <button class="tact" onclick="refreshExpiry(this)">刷新</button>
+        </div>
+        <div class="risk">
+          <div class="l"><b>Twilight5754</b><span class="hot">2026-12-19 到期 · 剩 8 天</span></div>
+          <div class="r hot">172.01</div>
+        </div>
+        <div class="risk">
+          <div class="l"><b>WorkBuddy_02</b><span>2026-12-24 到期 · 剩 13 天</span></div>
+          <div class="r">820.00</div>
+        </div>
+        <div class="risk">
+          <div class="l"><b>WorkBuddy_05</b><span>2027-01-02 到期 · 剩 22 天</span></div>
+          <div class="r">1,304.50</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 账号 ==================== -->
+    <div class="flow" id="page-1" hidden>
+      <div class="btnrow first">
+        <button class="btn" onclick="toast('扫码授权添加')">扫码添加</button>
+        <button class="btn" onclick="toast('打开授权页登录')">授权页登录</button>
+        <button class="btn" onclick="toast('正在刷新实时状态…')">刷新</button>
+      </div>
+
+      <div class="card" style="margin-top:8px">
+        <div class="card-t"><b>账号切换</b></div>
+        <div class="acct-switch">
+          <button class="btn running" onclick="switchAcct(0,this)">Twilight5754</button>
+          <button class="btn" onclick="switchAcct(1,this)">WorkBuddy_02</button>
+          <button class="btn" onclick="switchAcct(2,this)">WorkBuddy_05</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="acct-head">
+          <div>
+            <div class="nm">Twilight5754</div>
+            <div class="sub">WorkBuddy · b2d9…e569</div>
+          </div>
+          <span class="chip">今日已签</span>
+        </div>
+        <div class="balance">
+          <div class="lab">积分余额</div>
+          <div class="num">2,334.99</div>
+          <div class="warn">最近到期 2026-12-19 · 剩 8 天</div>
+        </div>
+        <div class="card flat" style="margin:8px 0 0">
+          <div class="card-t" style="margin-bottom:6px"><b>积分有效期分档</b></div>
+          <div class="tier">
+            <div class="line"><span>套餐基础积分</span><span class="v">500 / 500</span></div>
+            <div class="bar"><i style="width:100%"></i></div>
+            <div class="meta">2026-12-31 到期 · 剩 20 天</div>
+          </div>
+          <div class="tier">
+            <div class="line"><span>平台奖励积分（19笔）</span><span class="v">1,834.99 / 2,007</span></div>
+            <div class="bar"><i class="g" style="width:91.5%"></i></div>
+            <div class="meta">已用 172.01 · 2026-12-19 到期 · 剩 8 天</div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:8px">
+          <div class="cell"><div class="lab">今日签到</div><div class="val sm" style="color:var(--green)">已完成</div></div>
+          <div class="cell"><div class="lab">猫猫旅行</div><div class="val sm">待领取</div></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" onclick="toast('编辑账号')">编辑</button>
+          <button class="btn danger" onclick="toast('删除账号')">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 设置 ==================== -->
+    <div class="flow" id="page-2" hidden>
+      <div class="card">
+        <div class="card-t"><b>外观</b></div>
+        <div class="theme-row">
+          <button class="btn" data-mode="light" onclick="setTheme('light')">日间模式</button>
+          <button class="btn" data-mode="dark" onclick="setTheme('dark')">夜间模式</button>
+          <button class="btn" onclick="toast('跟随系统')">跟随系统</button>
+          <button class="btn" onclick="toast('日出日落')">日出日落</button>
+        </div>
+        <div class="tiny" style="margin-top:6px">切换后立即生效，偏好保存在本机。</div>
+      </div>
+
+      <!-- ④ 成长中心已移除：此位置不再有卡片 -->
+
+      <div class="card">
+        <div class="card-t"><b>数据</b></div>
+        <div class="tiny">账号与令牌用本机密钥加密存储，不上传。导入/导出请妥善保管凭据。</div>
+        <div class="btnrow">
+          <button class="btn" onclick="toast('导出数据')">导出数据</button>
+          <button class="btn" onclick="toast('导入本应用备份')">导入本应用备份</button>
+        </div>
+        <div class="btnrow">
+          <button class="btn" onclick="toast('导入外部账号')">导入外部账号</button>
+          <button class="btn" onclick="toast('清空日志')">清空日志</button>
+        </div>
+      </div>
+
+      <!-- 设置页的批量风控：同一套一键面板，运行中同样显示进程 -->
+      <div class="card">
+        <div class="card-t"><b>批量风控</b></div>
+        <div class="tiny">一键签到/派遣：严格串行，相邻账号之间随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。</div>
+        <div class="faint" style="margin-top:6px">该设计用于降低触发服务端频率风控的概率；不会并发、不做定时轮询、不修改任何客户端指纹。</div>
+        <div class="batch" data-batch>
+          <div class="batch-status" data-status style="margin-top:10px">就绪 · 共 6 个账号</div>
+          <div class="batch-bar" data-bar><i></i></div>
+          <div class="btnrow">
+            <button class="btn strong" data-act="运行" onclick="runBatch(this,'运行')">一键运行</button>
+            <button class="btn" data-act="签到" onclick="runBatch(this,'签到')">一键签到</button>
+            <button class="btn" data-act="领奖" onclick="runBatch(this,'领奖')">一键领奖</button>
+            <button class="btn" data-act="派遣" onclick="runBatch(this,'派遣')">一键派遣</button>
+          </div>
+          <button class="batch-stop" data-stop onclick="stopBatch()">停止当前批次</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-t"><b>关于</b></div>
+        <div class="tiny">账号管理中枢 v1.1.0（versionCode 11）</div>
+        <div class="faint" style="margin-top:6px">非官方个人工具，仅用于在本机管理你自己的账号。所调用的登录/状态/签到/派遣接口为第三方公开模块使用的非公开端点，随时可能变更。请自行评估合规性，风险自负。</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 页签 ---------- */
+let cur = 0;
+function go(i){
+  cur = i;
+  for (let k = 0; k < 3; k++) {
+    document.getElementById('page-' + k).hidden = k !== i;
+    document.getElementById('nav' + k).classList.toggle('active', k === i);
+  }
+}
+/* ---------- 页面左右滑动（左滑下一页、右滑上一页） ---------- */
+(function(){
+  const shell = document.querySelector('.phone');
+  let sx = 0, sy = 0, down = false;
+  function step(dx, dy){
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0 && cur < 2) go(cur + 1);
+    else if (dx > 0 && cur > 0) go(cur - 1);
+  }
+  shell.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; down = true; }, { passive: true });
+  shell.addEventListener('touchend', e => { if (!down) return; down = false; const t = e.changedTouches[0]; step(t.clientX - sx, t.clientY - sy); }, { passive: true });
+  shell.addEventListener('mousedown', e => { sx = e.clientX; sy = e.clientY; down = true; });
+  window.addEventListener('mouseup', e => { if (!down) return; down = false; step(e.clientX - sx, e.clientY - sy); });
+})();
+function switchAcct(i, btn){
+  document.querySelectorAll('.acct-switch .btn').forEach(b => b.classList.remove('running'));
+  btn.classList.add('running');
+}
+
+/* ---------- 主题 ---------- */
+function setTheme(t){
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+  document.getElementById('pvLight').classList.toggle('on', t !== 'dark');
+  document.getElementById('pvDark').classList.toggle('on', t === 'dark');
+  document.querySelectorAll('.theme-row .btn').forEach(b => {
+    b.classList.toggle('running', b.dataset.mode === (t === 'dark' ? 'dark' : 'light'));
+  });
+}
+
+/* ---------- toast ---------- */
+let toastTimer = 0;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
+}
+
+/* ---------- 到期卡「刷新」 ---------- */
+function refreshExpiry(btn){
+  const old = btn.textContent;
+  btn.textContent = '刷新中';
+  btn.disabled = true;
+  toast('正在刷新实时状态…');
+  setTimeout(() => {
+    btn.textContent = old;
+    btn.disabled = false;
+    toast('6 个账号状态已更新');
+  }, 1400);
+}
+
+/* ---------- 一键操作：进程模拟（总览与设置两处同步） ----------
+   对应 Kotlin 侧 batchStatusViews / batchProgressViews 广播：
+   所有 [data-batch] 里的状态行与进度条一起更新，而不是只动最后创建的那一份。 */
+const ACCOUNTS = ['Twilight5754','WorkBuddy_02','WorkBuddy_05','WorkBuddy_08','WorkBuddy_11','WorkBuddy_14'];
+let batchTimer = 0, batchIdx = 0, batchTotal = 0, batchAction = '', batchStopped = false, batchRunning = false;
+
+function paintBatches(line, pct, running){
+  document.querySelectorAll('[data-batch]').forEach(box => {
+    const st = box.querySelector('[data-status]');
+    const bar = box.querySelector('[data-bar]');
+    const fill = bar.querySelector('i');
+    const stop = box.querySelector('[data-stop]');
+    st.textContent = line;
+    st.classList.toggle('live', !!running);
+    bar.classList.toggle('on', !!running);
+    fill.style.width = (pct || 0) + '%';
+    stop.classList.toggle('on', !!running);
+    box.querySelectorAll('.btn[data-act]').forEach(b => {
+      b.disabled = !!running;
+      b.classList.toggle('running', !!running && b.dataset.act === batchAction);
+    });
+  });
+}
+
+function runBatch(btn, action){
+  if (batchRunning) { toast('已有批次正在执行'); return; }
+  batchRunning = true;
+  batchStopped = false;
+  batchAction = action;
+  batchIdx = 0;
+  batchTotal = ACCOUNTS.length;
+  paintBatches('准备中 · 共 ' + batchTotal + ' 个账号', 0, true);
+  step();
+}
+
+function step(){
+  if (!batchRunning) return;
+  if (batchStopped) {
+    finish('已手动停止 · 完成 ' + batchIdx + '/' + batchTotal);
+    return;
+  }
+  if (batchIdx >= batchTotal) {
+    finish('完成 · 成功 ' + batchTotal + '，跳过 0，失败 0');
+    return;
+  }
+  batchIdx++;
+  const alias = ACCOUNTS[batchIdx - 1];
+  const pct = Math.round(batchIdx * 100 / batchTotal);
+  paintBatches('进度 ' + batchIdx + '/' + batchTotal + ' · ' + pct + '% · ' + alias + '：成功', pct, true);
+  batchTimer = setTimeout(step, 1100);
+}
+
+function stopBatch(){
+  if (!batchRunning) return;
+  batchStopped = true;
+  paintBatches('正在停止…（当前账号处理完后中止）', batchIdx * 100 / batchTotal, true);
+}
+
+function finish(line){
+  clearTimeout(batchTimer);
+  batchRunning = false;
+  batchAction = '';
+  paintBatches(line, 100, false);
+  setTimeout(() => paintBatches('就绪 · 共 ' + ACCOUNTS.length + ' 个账号', 0, false), 1800);
+}
+
+setTheme('light');
+</script>
+</body>
+</html>

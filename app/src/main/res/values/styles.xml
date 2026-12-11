@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <!-- 墨账设计包：圆体字族；Android 用系统 sans-serif-rounded（Nunito 的等效替身，离线可用） -->
+        <item name="android:fontFamily">sans-serif-rounded</item>
+    </style>
+</resources>
