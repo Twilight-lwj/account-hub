@@ -179,6 +179,7 @@ object OAuthClient {
             state = state.copy(
                 creditBalance = detail.valid,
                 validCredits = detail.valid,
+                totalAllCredits = detail.totalAll,
                 creditSlices = detail.slices,
                 nearestExpireAt = detail.nearestExpireAt,
                 expiringSoonCredits = detail.expiringSoon,
@@ -251,9 +252,14 @@ object OAuthClient {
 
         // 今日获得合计 = 签到积分（今日已签才计入）+ 今日旅行奖励
         val total = state.earnedCheckin + state.earnedTravel
+        // 风控 / 账号有效性检测：错误文本命中风控信号，或积分有效性检测失败（未取到有效积分）
+        val errText = errors.joinToString("；")
+        val abnormalReason = RiskDetector.abnormalReason(errText, state.validCredits < 0.0)
         return state.copy(
             todayEarned = total,
-            error = errors.joinToString("；"),
+            error = errText,
+            abnormal = abnormalReason.isNotBlank(),
+            abnormalReason = abnormalReason,
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -289,6 +295,7 @@ object OAuthClient {
      */
     data class CreditDetail(
         val valid: Double = -1.0,
+        val totalAll: Double = -1.0,        // 总积分：分档总额度合计（含已用 / 过期 / 未用）
         val slices: List<CreditSlice> = emptyList(),
         val nearestExpireAt: Long = 0L,
         val expiringSoon: Double = 0.0,
@@ -406,8 +413,16 @@ object OAuthClient {
             if (rawResource.isNotBlank()) append("resource: ").append(rawResource.trim())
         }.take(8000)
 
+        // 总积分 = 各分档总额度合计（含已用 / 过期 / 未用）；分档缺失时退回余额，避免恒为 0。
+        val totalAll = when {
+            slices.isNotEmpty() -> slices.sumOf { if (it.total > 0.0) it.total else it.remain }
+            valid >= 0.0 -> valid
+            else -> -1.0
+        }
+
         return CreditDetail(
             valid = valid,
+            totalAll = totalAll,
             slices = slices,
             nearestExpireAt = nearest,
             expiringSoon = soon,

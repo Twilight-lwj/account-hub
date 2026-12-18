@@ -1,518 +1,1293 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>账号管理中枢 · UI 预览（墨账 v1.1.0）</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账号管理中枢 · 设计预览 v5（卡片按键分级 + 设置页收口）</title>
 <style>
-/* =====================================================================
-   账号管理中枢 · UI 预览 · 墨账 Ink Ledger
-   色板 / 圆角 / 按键尺寸取自《墨账设计系统》（与回测中枢、资产管理中枢同一套令牌）：
-     页面 #ffffff/#000000 · 卡片 #eef0f4/#242424 · 主色 #3f49ad/#5b68d6
-     圆角 面板18 / 卡片14 / 按键10 · 按键高 28px
-   本版对齐 App 当前结构（总览 / 账号 / 设置），并落地四项改动：
-     ① 下线 checkinhub 异地运行（开关与配套「数据刷新」卡一并移除）
-     ② 积分到期提醒卡：标题右侧新增「刷新」
-     ③ 一键操作卡：运行中显示进程（进度条 + 百分比 + 当前账号）
-     ④ 设置页移除「成长中心」
-   单文件、零外部依赖，双击即可在浏览器打开；确认后再落地 Kotlin。
-   ===================================================================== */
-:root{
-  --bg:#ffffff; --card:#eef0f4;
-  --ink:#1a2231; --ink2:#5b6880; --ink3:#8b96a8;
-  --line:#dfe3eb; --edge:#d4d9e2; --edge-strong:#c2c9d6;
-  --surface-2:#e9ebf2; --surface-3:#dfe3eb;
-  --accent:#3f49ad; --accent-soft:#e9ebfa; --accent-line:#c3c9ec; --on-accent:#ffffff;
-  --red:#c62828; --green:#0f8a5f; --amber:#a86412;
-  --red-soft:#fdeaea; --green-soft:#e6f4ee; --amber-soft:#f7ecdc;
-  --btn-bg:#ffffff; --btn-ink:#1a2231; --btn-edge:rgba(26,34,49,.16);
-  --r-panel:18px; --r-card:14px; --r-sm:10px; --r-btn:10px;
-  --btn-h:28px; --btn-fs:11px;
-  --font:"Nunito","Yuanti SC","YouYuan","幼圆","Hiragino Sans GB","PingFang SC","Microsoft YaHei",sans-serif;
-  --shadow:0 1px 2px rgba(26,34,49,.05);
-  color-scheme:light;
-}
-html[data-theme="dark"]{
-  --bg:#000000; --card:#242424;
-  --ink:#ededed; --ink2:#9e9e9e; --ink3:#8a8a8a;
-  --line:#333333; --edge:#383838; --edge-strong:#4a4a4a;
-  --surface-2:#1a1a1a; --surface-3:#2e2e2e;
-  --accent:#5b68d6; --accent-soft:rgba(91,104,214,.15); --accent-line:rgba(91,104,214,.35);
-  --red:#ff6b6b; --green:#34d399; --amber:#e5a54b;
-  --red-soft:rgba(255,107,107,.14); --green-soft:rgba(52,211,153,.14); --amber-soft:rgba(229,165,75,.14);
-  --btn-bg:#000000; --btn-ink:#ededed; --btn-edge:rgba(255,255,255,.24);
-  --shadow:none;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-html{background:#e7e9ef}
-html[data-theme="dark"]{background:#0a0a0a}
-body{
-  margin:0;font-family:var(--font);color:var(--ink);
-  display:flex;flex-direction:column;align-items:center;gap:12px;
-  padding:14px 10px 30px;background:transparent;
-  -webkit-font-smoothing:antialiased;
-}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-[hidden]{display:none!important}
-.num{font-variant-numeric:tabular-nums}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    background: #edf0f4;
+    color: #1a2231;
+    padding: 30px 16px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .board { max-width: 960px; margin: 0 auto; }
 
-/* ---------- 预览控制条（非 App 界面） ---------- */
-.pvbar{
-  width:100%;max-width:430px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);padding:9px 11px;
-}
-.pvbar b{font-size:12px}
-.pvbar .sp{flex:1}
-.pvbar button{
-  height:24px;padding:0 10px;border-radius:8px;font-size:11px;font-weight:600;
-  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
-}
-.pvbar button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.pvbar .hint{flex:1 0 100%;font-size:11px;color:var(--ink2);line-height:1.5}
+  /* —— 评审板头部 —— */
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px;
+    color: #3f49ad; background: #e9ebfa; border-radius: 6px; padding: 3px 9px; margin-bottom: 10px;
+  }
+  .head h1 { font-size: 20px; font-weight: 800; letter-spacing: .2px; }
+  .head p { font-size: 13px; color: #5b6880; margin-top: 8px; line-height: 1.7; max-width: 760px; }
 
-/* ---------- 手机壳 ---------- */
-.phone{
-  width:100%;max-width:430px;background:var(--bg);border-radius:26px;overflow:hidden;
-  border:1px solid var(--line);box-shadow:0 10px 34px -18px rgba(26,34,49,.45);
-}
-.statusbar{display:flex;justify-content:space-between;padding:8px 16px 2px;font-size:11px;color:var(--ink2)}
-.topbar{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
-.brand{font-size:16px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
-.nav{display:flex;flex:1;gap:6px}
-.nav button{
-  flex:1;height:var(--btn-h);border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
-  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
-}
-.nav button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+  .sec-title {
+    font-size: 13px; font-weight: 800; letter-spacing: .4px; color: #1a2231;
+    margin: 34px 0 0; display: flex; align-items: center; gap: 9px;
+  }
+  .sec-title::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: #3f49ad; }
+  .sec-title small { font-weight: 600; font-size: 11.5px; color: #8b96a8; }
+  .sec-title.done::before { background: #0f8a5f; }
+  .sec-title.todo::before { background: #a86412; }
 
-.app{padding:2px 10px 16px}
-.flow{display:flex;flex-direction:column}
+  /* —— 机身 —— */
+  .phones { display: flex; justify-content: center; align-items: flex-start; gap: 44px; flex-wrap: wrap; margin-top: 20px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .col-label { font-size: 12px; font-weight: 700; color: #5b6880; letter-spacing: .4px; }
+  .col-label b { color: #1a2231; }
+  .phone {
+    width: 395px; height: 832px; padding: 10px; border-radius: 56px;
+    background: #14161b; box-shadow: 0 30px 70px rgba(15, 23, 42, .22);
+    flex: none;
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 46px; overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+    background: var(--bg); color: var(--text);
+    font-family: inherit;
+  }
 
-/* ---------- 卡片 ---------- */
-.card{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
-  padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow);
-}
-.card.flat{background:var(--surface-2);border-color:transparent;box-shadow:none}
-.card-t{
-  display:flex;align-items:center;gap:8px;margin-bottom:7px;
-  font-size:14.5px;font-weight:700;line-height:1.3;
-}
-.card-t b{font-weight:700}
-.card-t .sub{font-size:12px;font-weight:600;color:var(--ink3)}
-.card-t .sp{flex:1}
-.tact{
-  height:var(--btn-h);padding:0 10px;border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
-  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);white-space:nowrap;
-}
-.tact:active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
-.tiny{font-size:11px;color:var(--ink2);line-height:1.55}
-.faint{font-size:11px;color:var(--ink3);line-height:1.55}
+  /* —— 浅色：墨账 Ink Ledger —— */
+  .screen.light, .light-scope {
+    --bg: #ffffff;
+    --card: #eef0f4;
+    --card-line: rgba(26, 34, 49, .10);
+    --hair: rgba(26, 34, 49, .07);
+    --text: #1a2231;
+    --sub: #5b6880;
+    --faint: #8b96a8;
+    --green: #0f8a5f;
+    --amber: #a86412;
+    --red: #c62828;
+    --primary: #3f49ad;
+    --num: #3f49ad;
+    --on-primary: #ffffff;
+    --track: rgba(26, 34, 49, .09);
+    --btn-bg: #ffffff;
+    --btn-line: rgba(26, 34, 49, .14);
+    --btn-soft: rgba(63, 73, 173, .11);
+    --btn-soft-line: rgba(63, 73, 173, .26);
+    --btn-soft-ink: #3f49ad;
+    --btn-off-bg: rgba(26, 34, 49, .06);
+    --btn-off-ink: #8b96a8;
+    --shadow-key: 0 1px 1px rgba(26, 34, 49, .04);
+    --chip-bg: #ffffff;
+    --dock-bg: #ffffff;
+    --dock-line: #dfe3eb;
+    --dock-active: #3f49ad;
+    --dock-inactive: #5b6880;
+    --homebar: rgba(26, 34, 49, .26);
+    --sw-track: #d5dae4;
+  }
+  /* —— 深色 —— */
+  .screen.dark {
+    --bg: #000000;
+    --card: #242424;
+    --card-line: rgba(237, 237, 237, .16);
+    --hair: rgba(237, 237, 237, .09);
+    --text: #ededed;
+    --sub: #9e9e9e;
+    --faint: #8a8a8a;
+    --green: #34d399;
+    --amber: #e5a54b;
+    --red: #ff6b6b;
+    --primary: #5b68d6;
+    --num: #8c96f2;
+    --on-primary: #ffffff;
+    --track: rgba(237, 237, 237, .12);
+    --btn-bg: rgba(255, 255, 255, .07);
+    --btn-line: rgba(237, 237, 237, .16);
+    --btn-soft: rgba(140, 150, 242, .14);
+    --btn-soft-line: rgba(140, 150, 242, .32);
+    --btn-soft-ink: #a9b2f8;
+    --btn-off-bg: rgba(237, 237, 237, .06);
+    --btn-off-ink: #8a8a8a;
+    --shadow-key: none;
+    --chip-bg: rgba(255, 255, 255, .08);
+    --dock-bg: #0a0a0a;
+    --dock-line: #333333;
+    --dock-active: #8c96f2;
+    --dock-inactive: #9e9e9e;
+    --homebar: rgba(255, 255, 255, .30);
+    --sw-track: #3d3d3d;
+  }
 
-/* ---------- 统计格 ---------- */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid + .grid{margin-top:8px}
-.cell{
-  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);
-  padding:9px 9px 8px;min-width:0;
-}
-.cell .lab{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cell .val{font-size:18px;font-weight:700;margin-top:5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cell .val.sm{font-size:14px;margin-top:6px}
+  /* —— 状态栏 —— */
+  .statusbar {
+    height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px 0 28px; font-size: 15px; font-weight: 700; letter-spacing: .2px;
+  }
+  .st-icons { display: flex; align-items: center; gap: 6px; }
+  .st-icons svg { display: block; }
 
-/* ---------- 按键行 ---------- */
-.btnrow{display:flex;gap:6px;margin-top:9px}
-.btnrow.first{margin-top:0}
-.btn{
-  flex:1;height:var(--btn-h);border-radius:var(--r-btn);font-size:var(--btn-fs);font-weight:600;
-  background:var(--btn-bg);color:var(--btn-ink);border:1px solid var(--btn-edge);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;
-}
-.btn:active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
-.btn.strong{font-weight:700}
-.btn.running{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
-.btn[disabled]{opacity:.55}
-.btn.danger{color:var(--red)}
+  /* —— 顶栏：只剩标题 —— */
+  .appbar { height: 44px; flex: none; display: flex; align-items: center; padding: 0 12px; }
+  .appbar h2 { font-size: 16px; font-weight: 800; letter-spacing: .2px; }
 
-/* ---------- 一键操作：运行进程 ---------- */
-.batch{margin-top:2px}
-.batch-status{font-size:11px;color:var(--ink3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.batch-status.live{color:var(--accent);font-weight:600}
-.batch-bar{
-  height:6px;border-radius:3px;background:var(--surface-3);margin-top:7px;overflow:hidden;
-  display:none;
-}
-.batch-bar.on{display:block}
-.batch-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .28s ease}
-.batch-stop{
-  display:none;margin-top:8px;width:100%;height:var(--btn-h);border-radius:var(--r-btn);
-  font-size:var(--btn-fs);font-weight:600;color:var(--red);background:var(--red-soft);
-}
-.batch-stop.on{display:block}
+  /* —— 内容区 —— */
+  .content { flex: 1; overflow-y: auto; padding: 10px 10px 16px; scrollbar-width: none; }
+  .content::-webkit-scrollbar { display: none; }
 
-/* ---------- 到期提醒行 ---------- */
-.risk{display:flex;align-items:center;gap:10px;padding:7px 0}
-.risk + .risk{border-top:1px solid var(--line)}
-.risk .l{flex:1;min-width:0}
-.risk .l b{display:block;font-size:13px;font-weight:700}
-.risk .l span{display:block;font-size:11px;margin-top:2px;color:var(--amber)}
-.risk .l span.hot{color:var(--red)}
-.risk .r{font-size:15px;font-weight:700;color:var(--amber);white-space:nowrap}
-.risk .r.hot{color:var(--red)}
+  .card {
+    background: var(--card); border: 1px solid var(--card-line); border-radius: 14px;
+    padding: 11px 12px 12px; margin-bottom: 8px;
+  }
+  .card:last-child { margin-bottom: 0; }
 
-/* ---------- 账号页 ---------- */
-.acct-switch{display:flex;gap:6px}
-.acct-switch .btn{flex:1}
-.acct-head{display:flex;align-items:flex-start;gap:10px}
-.acct-head .nm{font-size:15px;font-weight:800}
-.acct-head .sub{font-size:11px;color:var(--ink2);margin-top:2px}
-.chip{
-  margin-left:auto;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;
-  background:var(--green-soft);color:var(--green);white-space:nowrap;
-}
-.balance{margin-top:10px}
-.balance .lab{font-size:11px;color:var(--ink2)}
-.balance .num{font-size:26px;font-weight:800;letter-spacing:-.6px;margin-top:2px}
-.balance .warn{font-size:11px;color:var(--red);margin-top:3px}
-.tier{margin-top:8px}
-.tier .line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);gap:8px}
-.tier .line .v{color:var(--ink);font-weight:600;white-space:nowrap}
-.tier .bar{height:5px;border-radius:3px;background:var(--surface-3);margin-top:5px;overflow:hidden}
-.tier .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.tier .bar i.g{background:var(--green)}
-.tier .meta{font-size:10.5px;color:var(--ink3);margin-top:4px}
+  /* 卡片头：标题左、元信息右，同一基线 */
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+  .card-title { font-size: 14.5px; font-weight: 800; line-height: 1.25; letter-spacing: .1px; }
+  .card-meta { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
-/* ---------- 设置页 ---------- */
-.theme-row{display:flex;gap:5px}
-.theme-row .btn{flex:1}
-.toast{
-  position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);
-  background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;
-  padding:8px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:9;
-}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+  /* 状态行：圆点承载语义色，文字保持高对比 */
+  .status-row { display: flex; align-items: center; gap: 16px; }
+  .st { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.4; }
+  .st i { width: 6px; height: 6px; border-radius: 50%; flex: none; display: block; }
+  .st b { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-left: 3px; }
+  .st.ok i { background: var(--green); }
+  .st.warn i { background: var(--amber); }
+  .st.off i { background: var(--red); }
+
+  /* 积分区 */
+  .credits { margin-top: 12px; }
+  .credit-label { font-size: 11.5px; color: var(--sub); line-height: 1.3; }
+  .credit-total {
+    font-size: 30px; font-weight: 800; margin-top: 1px; line-height: 1.1;
+    letter-spacing: .2px; font-variant-numeric: tabular-nums;
+  }
+  .bar { height: 6px; border-radius: 999px; background: var(--track); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 96.2%; border-radius: 999px; background: var(--green); }
+  .credit-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 12px; line-height: 1.4; }
+  .credit-foot .l { color: var(--sub); }
+  .credit-foot .l b { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .credit-foot .r { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* 快捷操作 */
+  .batch-status { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+  .batch-status i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex: none; }
+  .batch-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+
+  /* 通用键 */
+  .gbtn {
+    height: 44px; border-radius: 12px; border: 1px solid var(--btn-line); background: var(--btn-bg);
+    color: var(--text); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-key);
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* 主操作：主色淡底 + 主色字（tonal），不用实心大色块 */
+  .gbtn.primary {
+    background: var(--btn-soft); border-color: var(--btn-soft-line);
+    color: var(--btn-soft-ink); font-weight: 800; box-shadow: none;
+  }
+  /* 禁用：灰底、无描边、淡字，避免整键降透明度导致发虚 */
+  .gbtn.dim {
+    background: var(--btn-off-bg); border-color: transparent;
+    color: var(--btn-off-ink); font-weight: 600; opacity: 1; box-shadow: none;
+  }
+
+  /* 积分到期提醒 */
+  .exp-list { margin-top: 0; }
+  .exp { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+  .exp:first-child { padding-top: 2px; }
+  .exp:last-child { padding-bottom: 1px; }
+  .exp + .exp { border-top: 1px solid var(--hair); }
+  .exp-bar { width: 3px; height: 26px; border-radius: 2px; flex: none; }
+  .exp-bar.urgent { background: var(--red); }
+  .exp-bar.warn { background: var(--amber); }
+  .exp-main { flex: 1; min-width: 0; }
+  .exp-name { font-size: 13px; font-weight: 700; line-height: 1.35; }
+  .exp-meta { font-size: 11px; margin-top: 2px; line-height: 1.4; }
+  .exp-num { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .is-urgent { color: var(--red); }
+  .is-warn { color: var(--amber); }
+
+  /* ============ 账号页 ============ */
+  /* 顶部操作条 */
+  .act-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+
+  /* 账号切换：横向圆角矩形键（12pt 圆角，与操作键同级），可左右滑 */
+  .chips {
+    display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 36px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--btn-line);
+    background: var(--chip-bg); color: var(--text); font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--btn-soft); border-color: var(--btn-soft-line);
+    color: var(--btn-soft-ink); font-weight: 800;
+  }
+  .chip.active::before {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+    display: block; margin-right: 6px; flex: none;
+  }
+
+  /* 账号概览卡片 */
+  .acct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .acct-id { min-width: 0; flex: 1; }
+  .acct-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 17px; font-weight: 800; line-height: 1.25; letter-spacing: .1px; }
+  .acct-name-t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acct-name .pill-ok { flex: none; }
+  .acct-sub { font-size: 11px; color: var(--faint); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .pill-ok {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700;
+    color: var(--green); line-height: 1.2;
+  }
+  .pill-ok i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); display: block; }
+
+  /* 停用开关 */
+  .sw { display: flex; align-items: center; gap: 7px; flex: none; font-size: 11.5px; color: var(--sub); font-weight: 600; }
+  .sw-track {
+    width: 36px; height: 21px; border-radius: 999px; background: var(--sw-track);
+    position: relative; display: block; flex: none;
+  }
+  .sw-knob {
+    position: absolute; top: 2.5px; left: 2.5px; width: 16px; height: 16px; border-radius: 50%;
+    background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, .28); display: block;
+  }
+
+  /* 余额主视觉 */
+  .bal { margin-top: 11px; }
+  .bal-num {
+    font-size: 32px; font-weight: 800; line-height: 1.08; margin-top: 1px;
+    color: var(--num); letter-spacing: .2px; font-variant-numeric: tabular-nums;
+  }
+  .bal-exp { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--sub); margin-top: 5px; line-height: 1.4; }
+  .bal-exp i { width: 5px; height: 5px; border-radius: 50%; background: var(--red); display: block; flex: none; }
+  .bal-exp.is-urgent { color: var(--red); font-weight: 600; }
+
+  /* 三列小指标：无嵌套卡片，用发丝线分隔 */
+  .kpi-row { display: flex; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); }
+  .kpi { flex: 1; min-width: 0; padding-left: 10px; border-left: 1px solid var(--hair); }
+  .kpi:first-child { padding-left: 0; border-left: none; }
+  .kpi span { display: block; font-size: 10.5px; color: var(--faint); line-height: 1.3; }
+  .kpi b { display: block; font-size: 14px; font-weight: 800; margin-top: 2px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+  /* 操作三键 */
+  .ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .links { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 5px; }
+  .links span { font-size: 12px; color: var(--sub); font-weight: 600; line-height: 1.4; padding: 8px 2px; }
+  .links .danger { color: var(--red); }
+
+  /* 分档 */
+  .slice { padding-bottom: 2px; }
+  .slice + .slice { border-top: 1px solid var(--hair); margin-top: 9px; padding-top: 9px; }
+  .slice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .slice-name { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.35; }
+  .slice-num { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .slice-num b { font-size: 13px; font-weight: 800; color: var(--text); }
+  .slice .bar { margin-top: 6px; }
+  .slice .bar i.urgent { background: var(--red); }
+  .slice .bar i.normal { background: var(--primary); }
+  .slice-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 10.5px; color: var(--faint); line-height: 1.35; }
+  .slice-meta b { font-weight: 600; }
+
+  /* 猫猫旅行（一行小卡） */
+  .travel { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; }
+  .travel .card-title { font-size: 13.5px; }
+  .travel-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--green); }
+  .travel-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: block; }
+
+  /* —— 底部 Dock 栏 —— */
+  .dock { flex: none; background: var(--dock-bg); border-top: 1px solid var(--dock-line); }
+  .dock-row { display: grid; grid-template-columns: repeat(3, 1fr); height: 49px; }
+  .dock-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding-top: 7px; gap: 3px;
+    color: var(--dock-inactive); font-size: 12px; font-weight: 600; letter-spacing: .2px; line-height: 1.15;
+  }
+  .dock-item svg { width: 24px; height: 24px; display: block; }
+  .dock-item.active { color: var(--dock-active); font-weight: 800; }
+  .homebar { height: 24px; display: flex; align-items: center; justify-content: center; }
+  .homebar::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: var(--homebar); }
+
+  /* —— 评审板下半部：说明与规格 —— */
+  .panel {
+    background: #ffffff; border: 1px solid #dfe3eb; border-radius: 16px;
+    padding: 20px 22px; margin-top: 20px;
+  }
+  .panel h3 { font-size: 14px; font-weight: 800; margin-bottom: 12px; letter-spacing: .2px; }
+  .panel + .panel { margin-top: 14px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .swatch { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5b6880; background: #f5f7fa; border-radius: 10px; padding: 6px 10px 6px 7px; }
+  .swatch i { width: 22px; height: 22px; border-radius: 7px; display: block; border: 1px solid rgba(0,0,0,.08); flex: none; }
+  .swatch b { color: #1a2231; font-weight: 700; }
+  .list { font-size: 12.5px; line-height: 1.8; color: #1a2231; list-style: none; }
+  .list li { position: relative; padding-left: 16px; }
+  .list li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: #3f49ad; }
+  .list li + li { margin-top: 6px; }
+  .list em { font-style: normal; font-weight: 700; }
+  .pending { border-left: 3px solid #a86412; background: #faf4ea; border-radius: 0 10px 10px 0; padding: 12px 14px; font-size: 12.5px; line-height: 1.75; margin-top: 14px; }
+  .pending b { color: #a86412; }
+  /* —— 账号名试排 —— */
+  .try-cap { font-size: 12px; font-weight: 700; color: #5b6880; margin-bottom: 8px; }
+  .try-chips { display: flex; gap: 6px; width: 355px; max-width: 100%; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .try-chips::-webkit-scrollbar { display: none; }
+  .try-note { font-size: 11.5px; color: #8b96a8; margin-top: 6px; line-height: 1.6; }
+  .mini-card { width: 355px; max-width: 100%; padding: 9px 0 10px; border-top: 1px solid #e7eaf0; }
+  .mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mini-name { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
+    font-size: 17px; font-weight: 800; line-height: 1.25; letter-spacing: .1px; color: #1a2231; }
+  .mini-name > b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mini-name .pill-ok { flex: none; color: #0f8a5f; }
+  .mini-name .pill-ok i { background: #0f8a5f; }
+  .try-verdict { font-size: 11.5px; color: #5b6880; margin: 6px 0 12px; line-height: 1.55; }
+  .try-verdict .ok { color: #0f8a5f; font-weight: 700; margin-right: 6px; }
+  .try-verdict .warn { color: #a86412; font-weight: 700; margin-right: 6px; }
+
+  /* ============ 设置页 ============ */
+  .seg {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+    background: var(--track); border-radius: 12px; padding: 3px; height: 40px;
+  }
+  .seg span {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: var(--sub); border-radius: 9px;
+    white-space: nowrap; line-height: 1;
+  }
+  .seg span.on {
+    background: var(--btn-bg); color: var(--text); font-weight: 800;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
+  }
+  .screen.dark .seg span.on { background: #4a4a4a; }
+  .seg-note { font-size: 11px; color: var(--faint); margin-top: 8px; line-height: 1.5; }
+
+  .set-desc { font-size: 11.5px; color: var(--sub); line-height: 1.5; margin-bottom: 4px; }
+  .set-desc .faint { color: var(--faint); }
+  .set-list { margin-top: 2px; }
+  .set-item {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 44px; border-top: 1px solid var(--hair);
+  }
+  .set-item:first-child { border-top: 1px solid var(--hair); }
+  .set-item span { font-size: 13px; font-weight: 600; color: var(--text); }
+  .set-item .chev {
+    width: 7px; height: 7px; flex: none; margin-right: 3px;
+    border-right: 1.8px solid var(--faint); border-top: 1.8px solid var(--faint);
+    transform: rotate(45deg);
+  }
+  .set-item.danger span { color: var(--red); }
+  .set-item.danger .chev { border-color: var(--red); }
+
+  .about-main { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; }
+  .about-text { font-size: 11px; color: var(--faint); line-height: 1.6; margin-top: 5px; }
+
+  /* ============ 按键分级对照 ============ */
+  .btn-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
+  .btn-spec .tagline { font-size: 11.5px; font-weight: 700; color: #5b6880; margin-bottom: 6px; }
+  .spec-box {
+    display: block; width: 100%; height: auto; border-radius: 14px; padding: 14px; overflow: visible;
+    border: 1px solid rgba(120, 130, 150, .18);
+  }
+  .spec-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .spec-cap { font-size: 10.5px; color: var(--faint); margin-top: 8px; line-height: 1.55; }
+  .spec-box .seg { margin-top: 8px; }
+  .spec-box .chips { margin: 8px 0 0; }
+
+  .foot { margin-top: 22px; text-align: center; font-size: 11.5px; color: #8b96a8; line-height: 1.7; }
+  table.spec { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
+  table.spec th, table.spec td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f4; vertical-align: top; }
+  table.spec th { color: #5b6880; font-weight: 600; width: 132px; }
+  table.spec tr:last-child th, table.spec tr:last-child td { border-bottom: none; }
+  .chg { color: #3f49ad; font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    background: #f2f4f8; border-radius: 4px; padding: 1px 5px; color: #3f49ad;
+  }
 </style>
 </head>
 <body>
+<div class="board">
 
-<div class="pvbar">
-  <b>UI 预览 · 墨账 v1.1.0</b>
-  <span class="sp"></span>
-  <button id="pvLight" class="on" onclick="setTheme('light')">☀ 浅色</button>
-  <button id="pvDark" onclick="setTheme('dark')">☾ 深色</button>
-  <div class="hint">
-    预览专用控制条（非 App 界面）。四项改动均可点验：到期卡右上「刷新」；一键卡片运行进程（点任一「一键…」键，看进度条与百分比，总览与设置两处同步）；设置页已无「成长中心」；全站无 checkinhub 异地运行入口。
+  <div class="head">
+    <span class="badge">设计预览 v5 · 卡片按键分级 · 设置页收口 · 待确认</span>
+    <h1>账号管理中枢 · 顶栏三键 → 底部 Dock 栏</h1>
+    <p>本轮做两件事：① <b>设置页收口</b>——「批量风控」移除四个按键与状态行，只保留说明文字；「关于」保持原样不加条目。② <b>卡片按键分级</b>——取消所有实心主色按钮与实心选中键（刺眼、抢层级），账号切换键由全圆角胶囊改为 12pt 圆角矩形；按键改为四级：主操作＝主色淡底 + 主色字，次操作＝白底细描边，禁用＝灰底无描边淡字，选中切换键＝主色淡底 + 前置小圆点；分段控件与文字链保持轻量。左右两机分别为浅色（墨账）与深色主题，下方附按键分级对照。</p>
   </div>
+
+  <!-- ================= 第 1 页：总览页（已通过） ================= -->
+  <div class="sec-title done">第 1 页 · 总览页 <small>已确认通过 · 指示条已移除</small></div>
+
+  <div class="phones">
+
+    <!-- 浅色 · 总览页 -->
+    <div class="col">
+      <div class="col-label"><b>浅色</b> · 墨账 Ink Ledger</div>
+      <div class="phone">
+        <div class="screen light">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">账号总览</span>
+                <span class="card-meta">更新于 14:08</span>
+              </div>
+              <div class="status-row">
+                <span class="st ok"><i></i>可用<b>6</b></span>
+                <span class="st warn"><i></i>异常<b>0</b></span>
+                <span class="st off"><i></i>停用<b>0</b></span>
+              </div>
+              <div class="credits">
+                <div class="credit-label">总积分</div>
+                <div class="credit-total">12,680.50</div>
+                <div class="bar"><i></i></div>
+                <div class="credit-foot">
+                  <span class="l">有效积分：<b>12,198.64</b></span>
+                  <span class="r">有效占比：96.2%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">快捷操作</span>
+                <span class="card-meta">结果见日志</span>
+              </div>
+              <div class="batch-status"><i></i>就绪 · 共 6 个账号</div>
+              <div class="batch-row">
+                <span class="gbtn">全部签到</span>
+                <span class="gbtn">全部领奖</span>
+                <span class="gbtn">全部派遣</span>
+                <span class="gbtn">刷新余额</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">积分到期提醒</span>
+                <span class="card-meta">2 笔 · 合计 2,060</span>
+              </div>
+              <div class="exp-list">
+                <div class="exp">
+                  <span class="exp-bar urgent"></span>
+                  <div class="exp-main">
+                    <div class="exp-name">Twilight2026</div>
+                    <div class="exp-meta is-urgent">2026-12-18 到期 · 今日到期</div>
+                  </div>
+                  <div class="exp-num is-urgent">1,200</div>
+                </div>
+                <div class="exp">
+                  <span class="exp-bar warn"></span>
+                  <div class="exp-main">
+                    <div class="exp-name">Twilight8888</div>
+                    <div class="exp-meta is-warn">2026-12-29 到期 · 剩 11 天</div>
+                  </div>
+                  <div class="exp-num is-warn">860</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 深色 · 总览页 -->
+    <div class="col">
+      <div class="col-label"><b>深色</b> · 夜间</div>
+      <div class="phone">
+        <div class="screen dark">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">账号总览</span>
+                <span class="card-meta">更新于 14:08</span>
+              </div>
+              <div class="status-row">
+                <span class="st ok"><i></i>可用<b>6</b></span>
+                <span class="st warn"><i></i>异常<b>0</b></span>
+                <span class="st off"><i></i>停用<b>0</b></span>
+              </div>
+              <div class="credits">
+                <div class="credit-label">总积分</div>
+                <div class="credit-total">12,680.50</div>
+                <div class="bar"><i></i></div>
+                <div class="credit-foot">
+                  <span class="l">有效积分：<b>12,198.64</b></span>
+                  <span class="r">有效占比：96.2%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">快捷操作</span>
+                <span class="card-meta">结果见日志</span>
+              </div>
+              <div class="batch-status"><i></i>就绪 · 共 6 个账号</div>
+              <div class="batch-row">
+                <span class="gbtn">全部签到</span>
+                <span class="gbtn">全部领奖</span>
+                <span class="gbtn">全部派遣</span>
+                <span class="gbtn">刷新余额</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">积分到期提醒</span>
+                <span class="card-meta">2 笔 · 合计 2,060</span>
+              </div>
+              <div class="exp-list">
+                <div class="exp">
+                  <span class="exp-bar urgent"></span>
+                  <div class="exp-main">
+                    <div class="exp-name">Twilight2026</div>
+                    <div class="exp-meta is-urgent">2026-12-18 到期 · 今日到期</div>
+                  </div>
+                  <div class="exp-num is-urgent">1,200</div>
+                </div>
+                <div class="exp">
+                  <span class="exp-bar warn"></span>
+                  <div class="exp-main">
+                    <div class="exp-name">Twilight8888</div>
+                    <div class="exp-meta is-warn">2026-12-29 到期 · 剩 11 天</div>
+                  </div>
+                  <div class="exp-num is-warn">860</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= 第 2 页：账号页（待确认） ================= -->
+  <div class="sec-title done">第 2 页 · 账号页 <small>已确认通过</small></div>
+
+  <div class="phones">
+
+    <!-- 浅色 · 账号页 -->
+    <div class="col">
+      <div class="col-label"><b>浅色</b> · 墨账 Ink Ledger</div>
+      <div class="phone">
+        <div class="screen light">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+
+            <!-- 顶部操作条 -->
+            <div class="act-row">
+              <span class="gbtn primary">扫码添加</span>
+              <span class="gbtn">授权页登录</span>
+              <span class="gbtn">刷新</span>
+            </div>
+
+            <!-- 账号切换：横向切换键 -->
+            <div class="chips">
+              <span class="chip">Twilight7</span>
+              <span class="chip active">Twilight2026</span>
+              <span class="chip">Twilight8888</span>
+              <span class="chip">Twilight12345</span>
+              <span class="chip">Twilight20261218</span>
+              <span class="chip">Twilight202612181430</span>
+            </div>
+
+            <!-- 卡片 A：账号概览 -->
+            <div class="card">
+              <div class="acct-head">
+                <div class="acct-id">
+                  <div class="acct-name"><span class="acct-name-t">Twilight2026</span> <span class="pill-ok"><i></i>正常</span></div>
+                  <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+                </div>
+                <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+              </div>
+
+              <div class="bal">
+                <div class="credit-label">有效积分</div>
+                <div class="bal-num">6,842.50</div>
+                <div class="bal-exp is-urgent"><i></i>最近到期 2026-12-18 · 今日到期</div>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi"><span>连续签到</span><b>12 天</b></div>
+                <div class="kpi"><span>今日获得</span><b>120</b></div>
+                <div class="kpi"><span>30天到期</span><b>1,200</b></div>
+              </div>
+
+              <div class="ops">
+                <span class="gbtn dim">已签到</span>
+                <span class="gbtn primary">派遣</span>
+                <span class="gbtn">领奖</span>
+              </div>
+
+              <div class="links">
+                <span>今日获得</span>
+                <span>编辑</span>
+                <span class="danger">删除</span>
+              </div>
+            </div>
+
+            <!-- 卡片 B：积分有效期分档 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">积分有效期分档</span>
+                <span class="card-meta">2 档 · 剩余 6,842.50</span>
+              </div>
+              <div class="slice">
+                <div class="slice-head">
+                  <span class="slice-name">套餐基础积分</span>
+                  <span class="slice-num"><b>4,200</b> / 6,000</span>
+                </div>
+                <div class="bar"><i class="urgent" style="width:70%"></i></div>
+                <div class="slice-meta">
+                  <span>已用 1,800</span>
+                  <span class="is-urgent"><b>2026-12-18 到期 · 今日到期</b></span>
+                </div>
+              </div>
+              <div class="slice">
+                <div class="slice-head">
+                  <span class="slice-name">套餐赠送积分</span>
+                  <span class="slice-num"><b>2,642.50</b> / 3,000</span>
+                </div>
+                <div class="bar"><i class="normal" style="width:88%"></i></div>
+                <div class="slice-meta">
+                  <span>已用 357.50</span>
+                  <span class="is-warn"><b>2026-12-29 到期 · 剩 11 天</b></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片 C：猫猫旅行 -->
+            <div class="card travel">
+              <span class="card-title">猫猫旅行</span>
+              <span class="travel-state"><i></i>可派遣</span>
+            </div>
+
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 深色 · 账号页 -->
+    <div class="col">
+      <div class="col-label"><b>深色</b> · 夜间</div>
+      <div class="phone">
+        <div class="screen dark">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+
+            <div class="act-row">
+              <span class="gbtn primary">扫码添加</span>
+              <span class="gbtn">授权页登录</span>
+              <span class="gbtn">刷新</span>
+            </div>
+
+            <div class="chips">
+              <span class="chip">Twilight7</span>
+              <span class="chip active">Twilight2026</span>
+              <span class="chip">Twilight8888</span>
+              <span class="chip">Twilight12345</span>
+              <span class="chip">Twilight20261218</span>
+              <span class="chip">Twilight202612181430</span>
+            </div>
+
+            <div class="card">
+              <div class="acct-head">
+                <div class="acct-id">
+                  <div class="acct-name"><span class="acct-name-t">Twilight2026</span> <span class="pill-ok"><i></i>正常</span></div>
+                  <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+                </div>
+                <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+              </div>
+
+              <div class="bal">
+                <div class="credit-label">有效积分</div>
+                <div class="bal-num">6,842.50</div>
+                <div class="bal-exp is-urgent"><i></i>最近到期 2026-12-18 · 今日到期</div>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi"><span>连续签到</span><b>12 天</b></div>
+                <div class="kpi"><span>今日获得</span><b>120</b></div>
+                <div class="kpi"><span>30天到期</span><b>1,200</b></div>
+              </div>
+
+              <div class="ops">
+                <span class="gbtn dim">已签到</span>
+                <span class="gbtn primary">派遣</span>
+                <span class="gbtn">领奖</span>
+              </div>
+
+              <div class="links">
+                <span>今日获得</span>
+                <span>编辑</span>
+                <span class="danger">删除</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">积分有效期分档</span>
+                <span class="card-meta">2 档 · 剩余 6,842.50</span>
+              </div>
+              <div class="slice">
+                <div class="slice-head">
+                  <span class="slice-name">套餐基础积分</span>
+                  <span class="slice-num"><b>4,200</b> / 6,000</span>
+                </div>
+                <div class="bar"><i class="urgent" style="width:70%"></i></div>
+                <div class="slice-meta">
+                  <span>已用 1,800</span>
+                  <span class="is-urgent"><b>2026-12-18 到期 · 今日到期</b></span>
+                </div>
+              </div>
+              <div class="slice">
+                <div class="slice-head">
+                  <span class="slice-name">套餐赠送积分</span>
+                  <span class="slice-num"><b>2,642.50</b> / 3,000</span>
+                </div>
+                <div class="bar"><i class="normal" style="width:88%"></i></div>
+                <div class="slice-meta">
+                  <span>已用 357.50</span>
+                  <span class="is-warn"><b>2026-12-29 到期 · 剩 11 天</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card travel">
+              <span class="card-title">猫猫旅行</span>
+              <span class="travel-state"><i></i>可派遣</span>
+            </div>
+
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ 账号名试排 ============ -->
+  <div class="panel light-scope">
+    <h3>账号名试排 · Twilight + 数字（用于账号页的账号切换键与账号概览卡标题）</h3>
+
+    <div class="try-cap">① 账号切换键 · 高 36pt，宽随文字，整条横向滚动、不截断不换行</div>
+    <div class="try-chips">
+      <span class="chip">Twilight7</span>
+      <span class="chip active">Twilight2026</span>
+      <span class="chip">Twilight8888</span>
+      <span class="chip">Twilight12345</span>
+      <span class="chip">Twilight20261218</span>
+      <span class="chip">Twilight202612181430</span>
+    </div>
+    <div class="try-note">视口宽 375pt（左右边距各 10pt）：一行可见约 2~3 个切换键，其余靠左右滑动露出。</div>
+
+    <div class="try-cap" style="margin-top:16px">② 账号概览卡标题行 · 账号名 17sp 加粗 + 状态圆点 + 右侧停用开关（名称区可用宽约 260pt）</div>
+
+    <div class="mini-card">
+      <div class="mini-head">
+        <div class="mini-name"><b>Twilight2026</b> <span class="pill-ok"><i></i>正常</span></div>
+        <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+      </div>
+      <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+    </div>
+    <div class="try-verdict"><span class="ok">放得下</span> 12 字符（4 位数字）· 主稿采用；名称与状态圆点、停用开关同行，留白充足</div>
+
+    <div class="mini-card">
+      <div class="mini-head">
+        <div class="mini-name"><b>Twilight20261218</b> <span class="pill-ok"><i></i>正常</span></div>
+        <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+      </div>
+      <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+    </div>
+    <div class="try-verdict"><span class="ok">放得下</span> 16 字符（8 位数字）</div>
+
+    <div class="mini-card">
+      <div class="mini-head">
+        <div class="mini-name"><b>Twilight202612181430</b> <span class="pill-ok"><i></i>正常</span></div>
+        <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+      </div>
+      <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+    </div>
+    <div class="try-verdict"><span class="warn">放得下 · 余量偏紧</span> 20 字符（12 位数字）</div>
+
+    <div class="mini-card">
+      <div class="mini-head">
+        <div class="mini-name"><b>Twilight1234567890123456789012345678901234567890</b> <span class="pill-ok"><i></i>正常</span></div>
+        <div class="sw"><span>停用</span><span class="sw-track"><span class="sw-knob"></span></span></div>
+      </div>
+      <div class="acct-sub">微信 · wx_9f3a…c2e1</div>
+    </div>
+    <div class="try-verdict"><span class="warn">超出 → 省略号截断</span> 48 字符（40 位数字）；状态圆点与停用开关保持原位不被挤压</div>
+
+    <table class="spec" style="margin-top:14px">
+      <tr><th>切换键规则</th><td>宽度随文字自适应、不设最大宽、不截断；账号名过长时切换键变宽，由整条横向滚动承接；选中态加前置小圆点并改为淡底加粗，宽度随内容自适应。</td></tr>
+      <tr><th>卡片标题规则</th><td>单行、账号名 <code>ellipsize = END</code>，名称区 <code>weight = 1</code>；状态圆点、停用开关固定不压缩。超过约 28 字符开始截断。</td></tr>
+      <tr><th>原文案</th><td>顶栏标题、应用名仍为「账号管理中枢」，本轮不改。</td></tr>
+    </table>
+  </div>
+
+
+  <!-- ================= 第 3 页：设置页（待确认） ================= -->
+  <div class="sec-title todo">第 3 页 · 设置页 <small>优化 · v5 收口 · 待确认</small></div>
+
+  <div class="phones">
+
+    <div class="col">
+      <div class="col-label"><b>浅色</b> · 墨账 Ink Ledger</div>
+      <div class="phone">
+        <div class="screen light">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+            <!-- 外观 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">外观</span>
+                <span class="card-meta">当前 · 日间模式</span>
+              </div>
+              <div class="seg">
+                <span class="on">日间</span>
+                <span>夜间</span>
+                <span>跟随系统</span>
+                <span>日出日落</span>
+              </div>
+              <div class="seg-note">日间模式 · 墨账浅色。日出日落按东八区 120°E / 30°N 估算切换时刻。</div>
+            </div>
+
+            <!-- 数据 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">数据</span>
+                <span class="card-meta">本机加密存储</span>
+              </div>
+              <div class="set-desc">账号与令牌用本机密钥加密存储，不上传。导入 / 导出请妥善保管凭据。</div>
+              <div class="set-list">
+                <div class="set-item"><span>导出数据</span><i class="chev"></i></div>
+                <div class="set-item"><span>导入本应用备份</span><i class="chev"></i></div>
+                <div class="set-item"><span>导入外部账号</span><i class="chev"></i></div>
+                <div class="set-item danger"><span>清空日志</span><i class="chev"></i></div>
+              </div>
+            </div>
+
+            <!-- 批量风控 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">批量风控</span>
+                <span class="card-meta">串行 · 间隔 3–8 秒</span>
+              </div>
+              <div class="set-desc">一键批量严格串行，相邻账号随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。<span class="faint">不并发、不定时轮询、不修改客户端指纹。</span></div>
+            </div>
+
+            <!-- 关于 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">关于</span>
+                <span class="card-meta">v1.1.1</span>
+              </div>
+              <div class="about-main">账号管理中枢</div>
+              <div class="about-text">非官方个人工具，仅用于在本机管理你自己的账号。所调用的登录 / 状态 / 签到 / 派遣接口为第三方公开模块使用的非公开端点，随时可能变更。请自行评估合规性，风险自负。</div>
+            </div>
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="col-label"><b>深色</b> · 夜间</div>
+      <div class="phone">
+        <div class="screen dark">
+
+          <div class="statusbar">
+            <span>14:08</span>
+            <span class="st-icons">
+              <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+              <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.4 4.2a9.4 9.4 0 0 1 13.2 0"/><path d="M3.8 6.7a5.9 5.9 0 0 1 8.4 0"/><path d="M6.2 9.1a2.6 2.6 0 0 1 3.6 0"/></svg>
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".8" y=".8" width="22.4" height="11.4" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18.8" height="7.8" rx="2" fill="currentColor"/><path d="M24.8 4.6c1 .3 1.6 1 1.6 1.9s-.6 1.6-1.6 1.9V4.6z" fill="currentColor" fill-opacity=".5"/></svg>
+            </span>
+          </div>
+
+          <div class="appbar"><h2>账号管理中枢</h2></div>
+
+          <div class="content">
+            <!-- 外观 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">外观</span>
+                <span class="card-meta">当前 · 日间模式</span>
+              </div>
+              <div class="seg">
+                <span class="on">日间</span>
+                <span>夜间</span>
+                <span>跟随系统</span>
+                <span>日出日落</span>
+              </div>
+              <div class="seg-note">日间模式 · 墨账浅色。日出日落按东八区 120°E / 30°N 估算切换时刻。</div>
+            </div>
+
+            <!-- 数据 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">数据</span>
+                <span class="card-meta">本机加密存储</span>
+              </div>
+              <div class="set-desc">账号与令牌用本机密钥加密存储，不上传。导入 / 导出请妥善保管凭据。</div>
+              <div class="set-list">
+                <div class="set-item"><span>导出数据</span><i class="chev"></i></div>
+                <div class="set-item"><span>导入本应用备份</span><i class="chev"></i></div>
+                <div class="set-item"><span>导入外部账号</span><i class="chev"></i></div>
+                <div class="set-item danger"><span>清空日志</span><i class="chev"></i></div>
+              </div>
+            </div>
+
+            <!-- 批量风控 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">批量风控</span>
+                <span class="card-meta">串行 · 间隔 3–8 秒</span>
+              </div>
+              <div class="set-desc">一键批量严格串行，相邻账号随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。<span class="faint">不并发、不定时轮询、不修改客户端指纹。</span></div>
+            </div>
+
+            <!-- 关于 -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">关于</span>
+                <span class="card-meta">v1.1.1</span>
+              </div>
+              <div class="about-main">账号管理中枢</div>
+              <div class="about-text">非官方个人工具，仅用于在本机管理你自己的账号。所调用的登录 / 状态 / 签到 / 派遣接口为第三方公开模块使用的非公开端点，随时可能变更。请自行评估合规性，风险自负。</div>
+            </div>
+          </div>
+
+          <nav class="dock">
+            <div class="dock-row">
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/></svg>
+                <span>总览</span>
+              </div>
+              <div class="dock-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>
+                <span>账号</span>
+              </div>
+              <div class="dock-item active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+            <div class="homebar"></div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ 按键分级对照 ============ -->
+  <div class="panel">
+    <h3>按键分级对照 · 浅色 / 深色</h3>
+    <div class="btn-spec">
+      <div>
+        <div class="tagline">浅色 · 墨账 Ink Ledger</div>
+        <div class="screen light spec-box">
+          <div class="spec-row">
+            <span class="gbtn primary">主操作</span>
+            <span class="gbtn">次操作</span>
+            <span class="gbtn dim">已签到</span>
+          </div>
+          <div class="chips">
+            <span class="chip active">选中切换键</span>
+            <span class="chip">未选中</span>
+          </div>
+          <div class="seg">
+            <span>日间</span>
+            <span class="on">夜间</span>
+            <span>跟随系统</span>
+            <span>日出日落</span>
+          </div>
+          <div class="spec-cap">主操作＝主色淡底 + 主色字加粗；次操作＝白底/深底 + 细描边；禁用＝灰底无描边淡字；选中切换键＝淡底 + 前置小圆点；分段控件＝中性底槽 + 亮底加粗选中段。</div>
+        </div>
+      </div>
+      <div>
+        <div class="tagline">深色 · 夜间</div>
+        <div class="screen dark spec-box">
+          <div class="spec-row">
+            <span class="gbtn primary">主操作</span>
+            <span class="gbtn">次操作</span>
+            <span class="gbtn dim">已签到</span>
+          </div>
+          <div class="chips">
+            <span class="chip active">选中切换键</span>
+            <span class="chip">未选中</span>
+          </div>
+          <div class="seg">
+            <span>日间</span>
+            <span class="on">夜间</span>
+            <span>跟随系统</span>
+            <span>日出日落</span>
+          </div>
+          <div class="spec-cap">主操作＝主色淡底 + 主色字加粗；次操作＝白底/深底 + 细描边；禁用＝灰底无描边淡字；选中切换键＝淡底 + 前置小圆点；分段控件＝中性底槽 + 亮底加粗选中段。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 本轮调整 ============ -->
+  <div class="panel">
+    <h3>本轮调整（v4 → v5）</h3>
+    <table class="spec">
+      <tr><th>① 批量风控</th><td>设置页「批量风控」<span class="chg">移除四个按键</span>（全部签到 / 全部领奖 / 全部派遣 / 刷新余额），状态行「就绪 · 共 6 个账号」随按键一并移除（它只服务这批按键）；卡片保留标题、右侧「串行 · 间隔 3–8 秒」与整段风控说明。<br>批量入口只保留在总览页「快捷操作」一处。</td></tr>
+      <tr><th>② 关于</th><td>保持原样，不新增「检查更新 / 开源许可」等条目。</td></tr>
+      <tr><th>③ 卡片按键分级</th><td>
+        取消所有实心主色块（原「扫码添加 / 派遣」实心按钮与选中切换键），改为四级：<br>
+        <b>主操作</b>（tonal）：主色 11% 淡底 + 主色细描边 + 主色字 800，不用大面积高饱和色；<br>
+        <b>次操作</b>：白底（深色 7% 白）+ 14% 细描边 + 主文字 600，字号 12.5→13sp；<br>
+        <b>禁用</b>：原 opacity 45% 整键发虚，改为 6% 灰底、无描边、淡字，形状仍完整；<br>
+        <b>选中切换键</b>：主色淡底 + 主色字 800 + 前置 5px 小圆点（非颜色提示，色弱也可辨）；未选中为白底细描边。<br>
+        分段控件与列表行中「清空日志」红色保持轻量，不参与按钮体系。
+      </td></tr>
+      <tr><th>④ 逐页应用</th><td>
+        <b>总览 · 快捷操作</b>：四键同级（全部签到 / 全部领奖 / 全部派遣 / 刷新余额）统一为次操作描边键，不硬挑主键，避免互相抢眼。<br>
+        <b>账号 · 顶部操作条</b>：扫码添加＝主操作；授权页登录、刷新＝次操作。<br>
+        <b>账号 · 切换切换键</b>：选中＝淡底 + 小圆点；未选中＝白底细描边。<br>
+        <b>账号 · 卡内三键</b>：已签到＝禁用灰底；派遣＝主操作；领奖＝次操作。<br>
+        <b>账号 · 文字链</b>：今日获得 / 编辑 / 删除 保持文字链，删除红色。<br>
+        <b>设置</b>：分段控件、数据列表行不变；批量风控只剩说明；关于不变。
+      </td></tr>
+      <tr><th>⑥ 切换键圆角</th><td>账号切换由全圆角胶囊（<code>圆角 = 高÷2</code>）改为<span class="chg">圆角矩形</span>：高 36pt、圆角 12pt（24px），与操作键 12pt 圆角同族；胶囊形不再使用。选中态保持「主色淡底 + 加粗字 + 前置 5px 圆点」不变。</td></tr>
+      <tr><th>⑦ 取值与对比度</th><td>
+        浅色：主操作字 <code>#3F49AD</code> 对淡底约 5.7:1；次操作字 <code>#1A2231</code> 对白约 15.9:1。<br>
+        深色：主操作字 <code>#A9B2F8</code> 对淡底约 6.1:1（原主色 <code>#5B68D6</code> 仅 3.3:1 不达标，故正文用提亮色）；次操作字 <code>#EDEDED</code>。<br>
+        按钮高度维持 44pt（88px）热区，圆角 12pt，间距 6pt。
+      </td></tr>
+    </table>
+  </div>
+
+  <!-- ============ 规格摘要 ============ -->
+  <div class="panel">
+    <h3>规格摘要（画板 750px / 逻辑 375pt）</h3>
+    <table class="spec">
+      <tr><th>状态栏</th><td>高 88px（44pt），独立于顶栏，沿用现网 inset 适配</td></tr>
+      <tr><th>顶栏</th><td>高 88px（44pt），仅标题「账号管理中枢」16sp 加粗，左对齐，左侧边距 24px（12pt）</td></tr>
+      <tr><th>Dock 内容区</th><td>高 98px（49pt）：图标 48×48px（24pt，2pt 描边）+ 间距 4pt + 标签 24px（12sp）</td></tr>
+      <tr><th>Dock 选中态</th><td>仅主色图标 + 加粗标签（指示条已移除）；浅 <code>#3F49AD</code> / 深 <code>#8C96F2</code></td></tr>
+      <tr><th>底部安全区</th><td>系统导航条 inset，由 <code>WindowInsets.Type.navigationBars()</code> 运行时读取（手势导航约 48px / 24pt，三键导航约 96px）。预览按 24pt 手势条演示，含安全区总高 146px（73pt）</td></tr>
+      <tr><th>Dock 入口</th><td>3 等分，每项 250×98px（125×49pt），命中区 ≥ 88×88px；图标「网格 / 叠卡 / 齿轮」</td></tr>
+      <tr><th>卡片</th><td>圆角 14pt（28px），内边距 上 11 / 左右 12 / 下 12pt，卡间距 8pt；卡片头 标题 14.5sp + 右侧元信息 11sp；状态行圆点 6px、文字 12sp</td></tr>
+      <tr><th>操作键</th><td>高 88px（44pt），圆角 12pt（24px），等分、间距 6pt（12px），字号 13sp；主操作 / 次操作 / 禁用三态见下</td></tr>
+      <tr><th>按键 · 主操作</th><td>淡底 <code>rgba(63,73,173,.11)</code>（深 <code>rgba(140,150,242,.14)</code>）+ 淡描边 26% / 32% + 主色字 800；浅 <code>#3F49AD</code>、深 <code>#A9B2F8</code>；每页/每组最多 1 个</td></tr>
+      <tr><th>按键 · 次操作</th><td>白底（深 7% 白）+ 描边 14%（深 16%）+ 主文字 600；浅影 <code>0 1 1 rgba(26,34,49,.04)</code>，深色无影</td></tr>
+      <tr><th>按键 · 禁用</th><td>6% 中性底（<code>rgba(26,34,49,.06)</code> / 深 <code>rgba(237,237,237,.06)</code>）、无描边、字 <code>#8B96A8</code> / 深 <code>#8A8A8A</code>；不使用整键透明度</td></tr>
+      <tr><th>切换键 · 选中</th><td>同主操作淡底 + 前置 5px 当前色圆点 + 字 800；未选中＝白底（深 7% 白）+ 细描边 + 字 600</td></tr>
+      <tr><th>账号切换</th><td>圆角矩形键高 72px（36pt），圆角 24px（12pt，与操作键同级），左右内边距 26px（13pt），字号 12.5sp，间距 12px（6pt），横向滚动</td></tr>
+      <tr><th>账号概览卡</th><td>账号名 17sp 粗、状态圆点 + 10.5sp；副行 11sp；停用开关轨道 36×21pt、滑块 16pt；有效积分 32sp 粗 <code>#3F49AD</code>（深 <code>#8C96F2</code>）；三小指标 标签 10.5sp / 值 14sp 粗，列间发丝线</td></tr>
+      <tr><th>分档卡</th><td>名称 12.5sp 粗；「剩余 / 总额」 12sp，剩余 13sp 粗；进度条高 6pt（12px），填充分层为剩余占比（≤7 天红）；明细 10.5sp</td></tr>
+      <tr><th>设置页 · 分段</th><td>高 80px（40pt），底槽 <code>--track</code> 圆角 12pt，内边距 3pt；段间 2px；选中段白底（深 <code>#4A4A4A</code>）主文字加粗 12sp（不靠主色，靠亮底与字重表达选中）；四段 日间 / 夜间 / 跟随系统 / 日出日落</td></tr>
+      <tr><th>设置页 · 列表行</th><td>每行 88px（44pt），左文案 13sp 半粗、右 chevron 7pt 次色、行间发丝线；危险项「清空日志」整行红 <code>#C62828</code> / 深 <code>#FF6B6B</code></td></tr>
+      <tr><th>设置页 · 卡片</th><td>外观 / 数据 / 批量风控 / 关于 四张卡，圆角 14pt、内边距 11/12/12pt、卡间距 8pt，与总览页同规格</td></tr>
+      <tr><th>字号下限</th><td>Dock 标签 24px、主数值 60px（30sp）；本页最小 21px（10.5sp 辅助标签，现网既有字号口径，属 [品牌] 现状），本轮不做全局字号调整</td></tr>
+    </table>
+
+    <div class="swatches">
+      <span class="swatch"><i style="background:#ffffff"></i>浅 主色 / 选中 <b>#3F49AD</b> · 7.6:1</span>
+      <span class="swatch"><i style="background:#5b6880"></i>浅 次色 <b>#5B6880</b> · 5.6:1</span>
+      <span class="swatch"><i style="background:#0f8a5f"></i>浅 正常/剩 <b>#0F8A5F</b></span>
+      <span class="swatch"><i style="background:#c62828"></i>浅 紧急 <b>#C62828</b></span>
+      <span class="swatch"><i style="background:#a86412"></i>浅 注意 <b>#A86412</b></span>
+      <span class="swatch"><i style="background:#5b68d6"></i>深 主色 <b>#5B68D6</b> · 4.8:1</span>
+      <span class="swatch"><i style="background:#8c96f2"></i>深 Dock 选中 / 大数字 <b>#8C96F2</b></span>
+      <span class="swatch"><i style="background:#e3e5f2"></i>浅 主操作淡底 <b>#E3E5F2</b></span>
+      <span class="swatch"><i style="background:#a9b2f8"></i>深 主操作字 <b>#A9B2F8</b> · 6.1:1</span>
+      <span class="swatch"><i style="background:#242424"></i>深 卡片 <b>#242424</b></span>
+    </div>
+  </div>
+
+  <!-- ============ 账号页状态清单 ============ -->
+  <div class="panel">
+    <h3>账号页状态清单（随主稿确认）</h3>
+    <table class="spec">
+      <tr><th>正常</th><td>主稿所示：显示「正常」绿点，余额与分档正常展示，操作键按今日签到/派遣状态启用。</td></tr>
+      <tr><th>异常</th><td>账号名旁换为红点「异常」+ 原因行（风控/有效性检测未通过），余额与分档保留上次数据，操作键可点但先提示；不自动停用。</td></tr>
+      <tr><th>已停用</th><td>停用开关置为开启（轨道主色、滑块右移），账号名旁红点「已停用」，操作键全部置灰不可点，分档保留展示。</td></tr>
+      <tr><th>加载中</th><td>余额、分档显示「—」/ 骨架条，操作条「刷新」显示进行中文案。</td></tr>
+      <tr><th>空账号</th><td>无账号时：操作条保留，下方只显示空态卡片「还没有账号。点『扫码添加』或『授权页登录』，或在『设置 → 导入数据』里导入。」</td></tr>
+      <tr><th>无分档</th><td>分档卡片显示「尚未拉取到积分数据」或「接口未提供分档明细」，标题右侧「N 档 · 剩余」省略。</td></tr>
+    </table>
+  </div>
+
+  <!-- ============ 关键决策 ============ -->
+  <div class="panel">
+    <h3>关键设计决策</h3>
+    <ul class="list">
+      <li><em>账号内容拆成三张同级卡片。</em> 原实现把余额块、分档块、三枚迷你卡、旅行行、按钮全部塞在一张大卡里，形成卡中卡，层级难读；拆分后每张卡只讲一件事：这个账号怎么样 → 积分怎么到期 → 猫猫在哪。</li>
+      <li><em>账号切换改横向切换键。</em> 3 列网格占两行、每键 28dp 高不达热区；横向切换键条高 36pt、高度统一，选中项为淡底 + 加粗 + 小圆点（v5 由实心主色改为 tonal），账号增多时横向滑动而不是往下堆。</li>
+      <li><em>三小指标去卡片化。</em> 用发丝线分栏取代三张带描边的小卡，视觉噪音降低，同时把「连续签到 / 今日获得 / 30天到期」读成一组数据。</li>
+      <li><em>分档进度条改为「剩余占比」。</em> 原实现填的是已用比例，与行内「剩余 / 总额」文案方向相反，容易误读；改填剩余占比后，条越长代表剩越多，≤7 天到期转红。此项为行为口径变化，需你确认。</li>
+      <li><em>操作键按状态给视觉权重，但不用实心主色。</em> 主操作＝主色淡底 + 主色字（tonal），次操作＝描边白键，禁用＝灰底无描边淡字。实心主色块在浅色下过于抢眼、在深色下对比不足（#5B68D6 仅 3.3:1），改为淡底后既分得清层级，也不刺眼。</li>
+      <li><em>选中切换键不靠实心色。</em> 改为主色淡底 + 加粗 + 前置小圆点，颜色与形状双通道表达选中；账号多时整条横向滚动，选中项不改变切换键宽度逻辑。</li>
+    </ul>
+  </div>
+
+  <!-- ============ 待确认点 ============ -->
+  <div class="pending">
+    <b>本轮待确认点（4 项）</b><br>
+    ① 主操作由实心主色改「主色淡底 + 主色字」（扫码添加、派遣、选中切换键）是否认可？<br>
+    ② 选中切换键前加 5px 小圆点作为非颜色提示：保留还是去掉？<br>
+    ③ 禁用键由「整键 45% 透明」改「灰底无描边淡字」是否认可？<br>
+    ④ 设置页「批量风控」现在只剩说明文字（按键与状态行都已移除），信息是否够用？<br>
+    ①②③④ 中任一项不合适可直接说，改动只落在本 v5 文件；不通过就退回上一份 <code>账号管理中枢_设计预览_Dock栏改版.html</code>（v4）。
+  </div>
+
+  <div class="foot">
+    本文件为《设计预览 v5》（按键分级 + 设置页收口），与 v4 文件并存，未通过可退回 v4；尚未修改任何源码。<br>
+    画板统一 750px（= 本预览 375pt × 2）；确认后由执行者在 PS 中还原并上传蓝湖。
+  </div>
+
 </div>
-
-<div class="phone">
-  <div class="statusbar"><span>10:30</span><span>5G ▮▮▮ 45%</span></div>
-  <div class="topbar">
-    <div class="brand">账号管理中枢</div>
-    <nav class="nav">
-      <button id="nav0" class="active" onclick="go(0)">总览</button>
-      <button id="nav1" onclick="go(1)">账号</button>
-      <button id="nav2" onclick="go(2)">设置</button>
-    </nav>
-  </div>
-
-  <div class="app">
-
-    <!-- ==================== 总览 ==================== -->
-    <div class="flow" id="page-0">
-      <div class="card">
-        <div class="card-t"><b>账号总览</b><span class="sub">· 12月11日</span></div>
-        <div class="grid">
-          <div class="cell"><div class="lab">账号总数</div><div class="val">6</div></div>
-          <div class="cell"><div class="lab">有效积分合计</div><div class="val" style="color:var(--green)">12,486.50</div></div>
-        </div>
-        <div class="grid">
-          <div class="cell"><div class="lab">30天内到期</div><div class="val" style="color:var(--amber)">8,213.99</div></div>
-          <div class="cell"><div class="lab">最近到期日</div><div class="val sm">12-19</div></div>
-        </div>
-      </div>
-
-      <!-- ③ 一键操作：运行中显示进程 -->
-      <div class="card">
-        <div class="card-t"><b>一键操作</b></div>
-        <div class="batch" data-batch>
-          <div class="batch-status" data-status>就绪 · 共 6 个账号</div>
-          <div class="batch-bar" data-bar><i></i></div>
-          <div class="btnrow">
-            <button class="btn strong" data-act="运行" onclick="runBatch(this,'运行')">一键运行</button>
-            <button class="btn" data-act="签到" onclick="runBatch(this,'签到')">一键签到</button>
-            <button class="btn" data-act="领奖" onclick="runBatch(this,'领奖')">一键领奖</button>
-            <button class="btn" data-act="派遣" onclick="runBatch(this,'派遣')">一键派遣</button>
-          </div>
-          <button class="batch-stop" data-stop onclick="stopBatch()">停止当前批次</button>
-        </div>
-      </div>
-
-      <!-- ② 到期卡：标题右侧刷新 -->
-      <div class="card">
-        <div class="card-t">
-          <b>积分到期提醒</b><span class="sub">· 按最近到期日</span>
-          <span class="sp"></span>
-          <button class="tact" onclick="refreshExpiry(this)">刷新</button>
-        </div>
-        <div class="risk">
-          <div class="l"><b>Twilight5754</b><span class="hot">2026-12-19 到期 · 剩 8 天</span></div>
-          <div class="r hot">172.01</div>
-        </div>
-        <div class="risk">
-          <div class="l"><b>WorkBuddy_02</b><span>2026-12-24 到期 · 剩 13 天</span></div>
-          <div class="r">820.00</div>
-        </div>
-        <div class="risk">
-          <div class="l"><b>WorkBuddy_05</b><span>2027-01-02 到期 · 剩 22 天</span></div>
-          <div class="r">1,304.50</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== 账号 ==================== -->
-    <div class="flow" id="page-1" hidden>
-      <div class="btnrow first">
-        <button class="btn" onclick="toast('扫码授权添加')">扫码添加</button>
-        <button class="btn" onclick="toast('打开授权页登录')">授权页登录</button>
-        <button class="btn" onclick="toast('正在刷新实时状态…')">刷新</button>
-      </div>
-
-      <div class="card" style="margin-top:8px">
-        <div class="card-t"><b>账号切换</b></div>
-        <div class="acct-switch">
-          <button class="btn running" onclick="switchAcct(0,this)">Twilight5754</button>
-          <button class="btn" onclick="switchAcct(1,this)">WorkBuddy_02</button>
-          <button class="btn" onclick="switchAcct(2,this)">WorkBuddy_05</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="acct-head">
-          <div>
-            <div class="nm">Twilight5754</div>
-            <div class="sub">WorkBuddy · b2d9…e569</div>
-          </div>
-          <span class="chip">今日已签</span>
-        </div>
-        <div class="balance">
-          <div class="lab">积分余额</div>
-          <div class="num">2,334.99</div>
-          <div class="warn">最近到期 2026-12-19 · 剩 8 天</div>
-        </div>
-        <div class="card flat" style="margin:8px 0 0">
-          <div class="card-t" style="margin-bottom:6px"><b>积分有效期分档</b></div>
-          <div class="tier">
-            <div class="line"><span>套餐基础积分</span><span class="v">500 / 500</span></div>
-            <div class="bar"><i style="width:100%"></i></div>
-            <div class="meta">2026-12-31 到期 · 剩 20 天</div>
-          </div>
-          <div class="tier">
-            <div class="line"><span>平台奖励积分（19笔）</span><span class="v">1,834.99 / 2,007</span></div>
-            <div class="bar"><i class="g" style="width:91.5%"></i></div>
-            <div class="meta">已用 172.01 · 2026-12-19 到期 · 剩 8 天</div>
-          </div>
-        </div>
-        <div class="grid" style="margin-top:8px">
-          <div class="cell"><div class="lab">今日签到</div><div class="val sm" style="color:var(--green)">已完成</div></div>
-          <div class="cell"><div class="lab">猫猫旅行</div><div class="val sm">待领取</div></div>
-        </div>
-        <div class="btnrow">
-          <button class="btn" onclick="toast('编辑账号')">编辑</button>
-          <button class="btn danger" onclick="toast('删除账号')">删除</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== 设置 ==================== -->
-    <div class="flow" id="page-2" hidden>
-      <div class="card">
-        <div class="card-t"><b>外观</b></div>
-        <div class="theme-row">
-          <button class="btn" data-mode="light" onclick="setTheme('light')">日间模式</button>
-          <button class="btn" data-mode="dark" onclick="setTheme('dark')">夜间模式</button>
-          <button class="btn" onclick="toast('跟随系统')">跟随系统</button>
-          <button class="btn" onclick="toast('日出日落')">日出日落</button>
-        </div>
-        <div class="tiny" style="margin-top:6px">切换后立即生效，偏好保存在本机。</div>
-      </div>
-
-      <!-- ④ 成长中心已移除：此位置不再有卡片 -->
-
-      <div class="card">
-        <div class="card-t"><b>数据</b></div>
-        <div class="tiny">账号与令牌用本机密钥加密存储，不上传。导入/导出请妥善保管凭据。</div>
-        <div class="btnrow">
-          <button class="btn" onclick="toast('导出数据')">导出数据</button>
-          <button class="btn" onclick="toast('导入本应用备份')">导入本应用备份</button>
-        </div>
-        <div class="btnrow">
-          <button class="btn" onclick="toast('导入外部账号')">导入外部账号</button>
-          <button class="btn" onclick="toast('清空日志')">清空日志</button>
-        </div>
-      </div>
-
-      <!-- 设置页的批量风控：同一套一键面板，运行中同样显示进程 -->
-      <div class="card">
-        <div class="card-t"><b>批量风控</b></div>
-        <div class="tiny">一键签到/派遣：严格串行，相邻账号之间随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。</div>
-        <div class="faint" style="margin-top:6px">该设计用于降低触发服务端频率风控的概率；不会并发、不做定时轮询、不修改任何客户端指纹。</div>
-        <div class="batch" data-batch>
-          <div class="batch-status" data-status style="margin-top:10px">就绪 · 共 6 个账号</div>
-          <div class="batch-bar" data-bar><i></i></div>
-          <div class="btnrow">
-            <button class="btn strong" data-act="运行" onclick="runBatch(this,'运行')">一键运行</button>
-            <button class="btn" data-act="签到" onclick="runBatch(this,'签到')">一键签到</button>
-            <button class="btn" data-act="领奖" onclick="runBatch(this,'领奖')">一键领奖</button>
-            <button class="btn" data-act="派遣" onclick="runBatch(this,'派遣')">一键派遣</button>
-          </div>
-          <button class="batch-stop" data-stop onclick="stopBatch()">停止当前批次</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-t"><b>关于</b></div>
-        <div class="tiny">账号管理中枢 v1.1.0（versionCode 11）</div>
-        <div class="faint" style="margin-top:6px">非官方个人工具，仅用于在本机管理你自己的账号。所调用的登录/状态/签到/派遣接口为第三方公开模块使用的非公开端点，随时可能变更。请自行评估合规性，风险自负。</div>
-      </div>
-    </div>
-
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-/* ---------- 页签 ---------- */
-let cur = 0;
-function go(i){
-  cur = i;
-  for (let k = 0; k < 3; k++) {
-    document.getElementById('page-' + k).hidden = k !== i;
-    document.getElementById('nav' + k).classList.toggle('active', k === i);
-  }
-}
-/* ---------- 页面左右滑动（左滑下一页、右滑上一页） ---------- */
-(function(){
-  const shell = document.querySelector('.phone');
-  let sx = 0, sy = 0, down = false;
-  function step(dx, dy){
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-    if (dx < 0 && cur < 2) go(cur + 1);
-    else if (dx > 0 && cur > 0) go(cur - 1);
-  }
-  shell.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; down = true; }, { passive: true });
-  shell.addEventListener('touchend', e => { if (!down) return; down = false; const t = e.changedTouches[0]; step(t.clientX - sx, t.clientY - sy); }, { passive: true });
-  shell.addEventListener('mousedown', e => { sx = e.clientX; sy = e.clientY; down = true; });
-  window.addEventListener('mouseup', e => { if (!down) return; down = false; step(e.clientX - sx, e.clientY - sy); });
-})();
-function switchAcct(i, btn){
-  document.querySelectorAll('.acct-switch .btn').forEach(b => b.classList.remove('running'));
-  btn.classList.add('running');
-}
-
-/* ---------- 主题 ---------- */
-function setTheme(t){
-  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
-  document.getElementById('pvLight').classList.toggle('on', t !== 'dark');
-  document.getElementById('pvDark').classList.toggle('on', t === 'dark');
-  document.querySelectorAll('.theme-row .btn').forEach(b => {
-    b.classList.toggle('running', b.dataset.mode === (t === 'dark' ? 'dark' : 'light'));
-  });
-}
-
-/* ---------- toast ---------- */
-let toastTimer = 0;
-function toast(msg){
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
-}
-
-/* ---------- 到期卡「刷新」 ---------- */
-function refreshExpiry(btn){
-  const old = btn.textContent;
-  btn.textContent = '刷新中';
-  btn.disabled = true;
-  toast('正在刷新实时状态…');
-  setTimeout(() => {
-    btn.textContent = old;
-    btn.disabled = false;
-    toast('6 个账号状态已更新');
-  }, 1400);
-}
-
-/* ---------- 一键操作：进程模拟（总览与设置两处同步） ----------
-   对应 Kotlin 侧 batchStatusViews / batchProgressViews 广播：
-   所有 [data-batch] 里的状态行与进度条一起更新，而不是只动最后创建的那一份。 */
-const ACCOUNTS = ['Twilight5754','WorkBuddy_02','WorkBuddy_05','WorkBuddy_08','WorkBuddy_11','WorkBuddy_14'];
-let batchTimer = 0, batchIdx = 0, batchTotal = 0, batchAction = '', batchStopped = false, batchRunning = false;
-
-function paintBatches(line, pct, running){
-  document.querySelectorAll('[data-batch]').forEach(box => {
-    const st = box.querySelector('[data-status]');
-    const bar = box.querySelector('[data-bar]');
-    const fill = bar.querySelector('i');
-    const stop = box.querySelector('[data-stop]');
-    st.textContent = line;
-    st.classList.toggle('live', !!running);
-    bar.classList.toggle('on', !!running);
-    fill.style.width = (pct || 0) + '%';
-    stop.classList.toggle('on', !!running);
-    box.querySelectorAll('.btn[data-act]').forEach(b => {
-      b.disabled = !!running;
-      b.classList.toggle('running', !!running && b.dataset.act === batchAction);
-    });
-  });
-}
-
-function runBatch(btn, action){
-  if (batchRunning) { toast('已有批次正在执行'); return; }
-  batchRunning = true;
-  batchStopped = false;
-  batchAction = action;
-  batchIdx = 0;
-  batchTotal = ACCOUNTS.length;
-  paintBatches('准备中 · 共 ' + batchTotal + ' 个账号', 0, true);
-  step();
-}
-
-function step(){
-  if (!batchRunning) return;
-  if (batchStopped) {
-    finish('已手动停止 · 完成 ' + batchIdx + '/' + batchTotal);
-    return;
-  }
-  if (batchIdx >= batchTotal) {
-    finish('完成 · 成功 ' + batchTotal + '，跳过 0，失败 0');
-    return;
-  }
-  batchIdx++;
-  const alias = ACCOUNTS[batchIdx - 1];
-  const pct = Math.round(batchIdx * 100 / batchTotal);
-  paintBatches('进度 ' + batchIdx + '/' + batchTotal + ' · ' + pct + '% · ' + alias + '：成功', pct, true);
-  batchTimer = setTimeout(step, 1100);
-}
-
-function stopBatch(){
-  if (!batchRunning) return;
-  batchStopped = true;
-  paintBatches('正在停止…（当前账号处理完后中止）', batchIdx * 100 / batchTotal, true);
-}
-
-function finish(line){
-  clearTimeout(batchTimer);
-  batchRunning = false;
-  batchAction = '';
-  paintBatches(line, 100, false);
-  setTimeout(() => paintBatches('就绪 · 共 ' + ACCOUNTS.length + ' 个账号', 0, false), 1800);
-}
-
-setTheme('light');
-</script>
 </body>
 </html>

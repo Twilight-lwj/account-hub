@@ -119,6 +119,9 @@ data class LiveState(
     val totalCredits: Long = 0L,      // 签到侧累计积分（checkin-activity-status.total_credits），不是余额
     val creditBalance: Double = -1.0, // 积分余额（get-user-resource-summary.data.TotalCredits），-1 表示拉取失败
     val validCredits: Double = -1.0,  // 有效剩余积分：与 creditBalance 同源，单独留一份便于汇总时区分「失败」与「0」
+    val totalAllCredits: Double = -1.0, // 账号总积分：分档总额度合计（含已用 / 过期 / 未用），-1 表示未取到
+    val abnormal: Boolean = false,      // 风控 / 有效性检测判定为异常
+    val abnormalReason: String = "",    // 异常原因（命中风控信号或有效性检测失败）
     val creditSlices: List<CreditSlice> = emptyList(), // 分档余额 + 各自到期时间
     val nearestExpireAt: Long = 0L,   // 最近一笔到期时间，0 表示接口未给出
     val expiringSoonCredits: Double = 0.0, // 30 天内会失效的积分合计
@@ -141,6 +144,33 @@ data class LiveState(
     val updatedAt: Long = 0L
 )
 
+/**
+ * 风控 / 账号有效性检测。
+ * 从状态拉取错误文本中识别风控或失效信号（验证码、频率限制、401/403/429、封禁等），
+ * 以及积分有效性检测失败（未取到积分余额）。命中任一即判定账号为「异常」。
+ */
+object RiskDetector {
+    private val RISK_KEYWORDS = listOf(
+        "captcha", "验证码", "风控", "risk", "频率", "频繁", "限流", "too many",
+        "429", "403", "封禁", "冻结", "banned", "forbidden", "need_captcha",
+        "invalid", "unauthorized", "401", "已失效", "登录过期", "token expired",
+        "未授权"
+    )
+
+    fun detect(errorText: String): String? {
+        if (errorText.isBlank()) return null
+        val lower = errorText.lowercase()
+        val hit = RISK_KEYWORDS.firstOrNull { lower.contains(it) } ?: return null
+        return "风控/异常信号（$hit）"
+    }
+
+    fun abnormalReason(errorText: String, invalidCredits: Boolean): String {
+        detect(errorText)?.let { return it }
+        if (invalidCredits) return "账号有效性检测未通过（未取到积分余额）"
+        return ""
+    }
+}
+
 data class AccountProfile(
     val id: String,
     val alias: String,
@@ -154,7 +184,8 @@ data class AccountProfile(
     val streak: Int = 0,
     val catTravelStart: Long = 0L,
     val catTravelHours: Int = 4,
-    val openId: String = ""
+    val openId: String = "",
+    val disabled: Boolean = false   // 账号手动停用：停用后总览计入「停用」，批量操作跳过
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -170,6 +201,7 @@ data class AccountProfile(
         put("catTravelStart", catTravelStart)
         put("catTravelHours", catTravelHours)
         put("openId", openId)
+        put("disabled", disabled)
     }
 
     companion object {
@@ -186,7 +218,8 @@ data class AccountProfile(
             streak = obj.optInt("streak", 0),
             catTravelStart = obj.optLong("catTravelStart", 0L),
             catTravelHours = obj.optInt("catTravelHours", 4),
-            openId = obj.optString("openId", "")
+            openId = obj.optString("openId", ""),
+            disabled = obj.optBoolean("disabled", false)
         )
     }
 }

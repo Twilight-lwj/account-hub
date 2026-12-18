@@ -61,7 +61,25 @@ object Theme {
         val glassShadow: Int,
         val auraA: Int,
         val auraB: Int,
-        val auraC: Int
+        val auraC: Int,
+        // 墨账 v1（Dock 改版）新增 Token：按键分级 / 分段控件 / 发丝线 / Dock / 停用开关
+        val btnBg: Int,        // 次操作键底
+        val btnLine: Int,      // 次操作键描边（14% / 16%）
+        val btnSoft: Int,      // 主操作键淡底（主色 11% / 深色 14%）
+        val btnSoftLine: Int,  // 主操作键淡描边（26% / 32%）
+        val btnSoftInk: Int,   // 主操作键字色（#3F49AD / #A9B2F8）
+        val btnOffBg: Int,     // 禁用键底（中性 6%）
+        val btnOffInk: Int,    // 禁用键字（#8B96A8 / #8A8A8A）
+        val segTrack: Int,     // 分段控件底槽
+        val segOn: Int,        // 分段控件选中段底
+        val hair: Int,         // 发丝线（7% / 9%）
+        val dockBg: Int,
+        val dockLine: Int,
+        val dockActive: Int,
+        val dockInactive: Int,
+        val num: Int,          // 大数值色（#3F49AD / #8C96F2）
+        val swTrack: Int,      // 停用开关轨道（关）
+        val swKnob: Int        // 停用开关滑块
     )
 
     private val BAR = Color.rgb(30, 39, 51)
@@ -99,7 +117,24 @@ object Theme {
         glassShadow = Color.argb(20, 26, 34, 49),
         auraA = Color.TRANSPARENT,
         auraB = Color.TRANSPARENT,
-        auraC = Color.TRANSPARENT
+        auraC = Color.TRANSPARENT,
+        btnBg = Color.WHITE,
+        btnLine = Color.argb(36, 26, 34, 49),          // rgba(26,34,49,.14)
+        btnSoft = Color.argb(28, 63, 73, 173),         // rgba(63,73,173,.11)
+        btnSoftLine = Color.argb(66, 63, 73, 173),     // rgba(63,73,173,.26)
+        btnSoftInk = Color.rgb(63, 73, 173),           // #3f49ad
+        btnOffBg = Color.argb(15, 26, 34, 49),         // rgba(26,34,49,.06)
+        btnOffInk = Color.rgb(139, 150, 168),          // #8b96a8
+        segTrack = Color.argb(23, 26, 34, 49),         // rgba(26,34,49,.09)
+        segOn = Color.WHITE,
+        hair = Color.argb(18, 26, 34, 49),             // rgba(26,34,49,.07)
+        dockBg = Color.WHITE,
+        dockLine = Color.rgb(223, 227, 235),           // #dfe3eb
+        dockActive = Color.rgb(63, 73, 173),           // #3f49ad
+        dockInactive = Color.rgb(91, 104, 128),        // #5b6880
+        num = Color.rgb(63, 73, 173),                  // #3f49ad
+        swTrack = Color.rgb(213, 218, 228),            // #d5dae4
+        swKnob = Color.WHITE
     )
 
     val dark = Palette(
@@ -130,7 +165,24 @@ object Theme {
         glassShadow = Color.argb(120, 0, 0, 0),
         auraA = Color.TRANSPARENT,
         auraB = Color.TRANSPARENT,
-        auraC = Color.TRANSPARENT
+        auraC = Color.TRANSPARENT,
+        btnBg = Color.argb(18, 255, 255, 255),         // rgba(255,255,255,.07)
+        btnLine = Color.argb(41, 237, 237, 237),       // rgba(237,237,237,.16)
+        btnSoft = Color.argb(36, 140, 150, 242),       // rgba(140,150,242,.14)
+        btnSoftLine = Color.argb(82, 140, 150, 242),   // rgba(140,150,242,.32)
+        btnSoftInk = Color.rgb(169, 178, 248),         // #a9b2f8
+        btnOffBg = Color.argb(15, 237, 237, 237),      // rgba(237,237,237,.06)
+        btnOffInk = Color.rgb(138, 138, 138),          // #8a8a8a
+        segTrack = Color.argb(31, 237, 237, 237),      // rgba(237,237,237,.12)
+        segOn = Color.rgb(74, 74, 74),                 // #4a4a4a
+        hair = Color.argb(23, 237, 237, 237),          // rgba(237,237,237,.09)
+        dockBg = Color.rgb(10, 10, 10),                // #0a0a0a
+        dockLine = Color.rgb(51, 51, 51),              // #333333
+        dockActive = Color.rgb(140, 150, 242),         // #8c96f2
+        dockInactive = Color.rgb(158, 158, 158),       // #9e9e9e
+        num = Color.rgb(140, 150, 242),                // #8c96f2
+        swTrack = Color.rgb(61, 61, 61),               // #3d3d3d
+        swKnob = Color.WHITE
     )
 
 

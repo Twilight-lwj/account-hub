@@ -2,6 +2,21 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.2.0 - 2026-12-18
+
+**Dock 栏改版 + 三页墨账排版重做；按键四级体系；风控检测与停用开关；总积分口径**
+
+- **导航**：顶栏右侧的分段控件（总览 / 账号 / 设置）下线，改为底部 **Dock 栏**（高 49dp、顶部 1px 发丝线、三入口：四格 / 叠卡 / 齿轮，自绘 24dp 线性矢量 `ic_dock_overview / ic_dock_accounts / ic_dock_settings`，选中 `pal.dockActive` 加粗、未选中 `pal.dockInactive`）；顶栏只留居中标题「账号管理中枢」16sp 粗、行高 44dp。`SwipeContainer` 左右滑切页保留，Dock 选中态随 `showPage` 同步。
+- **按键四级体系**：主操作 `PRIMARY`（品牌淡底 + 描边 + 品牌字）、次操作 `SECONDARY`（白底/深 7% 白 + 淡描边）、禁用 `DISABLED`（6% 中性底、无描边）、文字链（红/次要色纯文字）。尺寸令牌改为 `BTN_H = 44dp`、`BTN_TEXT = 13sp`、`BTN_R = 12dp`；圆角分级 `R_PANEL = 18` / `R_CARD = 14` / `R_SMALL = 10`。弹层仍沿用 `glassButton / glassChip`。
+- **账号总览卡片**：移除「可用 6 / 共 6」。口径改为 **总积分 = 所有账号总额度合计**（`totalAllCredits`，含已用 / 过期 / 未用），**有效积分 = 当前还可用积分合计**（`validCredits`）；总积分 30sp 无单位，进度条（有效÷总）在上，底部「有效积分：xxx」靠左 + 「有效占比：x.x%」靠右并列（绿粗）。新增状态圆点行（可用 / 异常 / 停用），标题右挂「更新于 hh:mm」。
+- **快捷操作卡片**：四键改为「全部签到 / 全部领奖 / 全部派遣 / 刷新余额」；「刷新余额」承接原积分到期提醒卡的刷新按钮（该卡刷新键与「· 按最近到期日」副标题移除）；状态行 + 进度条 + 四键在同一卡片，运行中执行者 PRIMARY、其余 DISABLED，下方「停止当前批次」。设置页的批量面板与按键移除，只保留策略说明。
+- **账号页**：账号切换改为横向滚动切换键（高 36dp、圆角矩形 12dp，选中淡底 + 粗字 + 5dp 圆点；胶囊样式作废）。账号卡标题行 = 账号名 17sp + 状态 pill（正常绿 / 异常红 / 已停用红）+ **停用开关**（自绘 36×21dp，轨道 `swTrack`，滑块白，开启红；替换原「今日已签」标签）；异常时显示「异常原因：…」，拉取失败显示「状态拉取异常：…」。有效积分 32sp，最近到期 ≤7 天红点 + 红粗（当天显示「今日到期」）。三列 KPI（连续签到 / 今日获得 / 30 天到期）用发丝线分栏。三操作键（签到 / 派遣 / 领奖）按状态分级（已签到或已派遣 → DISABLED，可执行主路径 → PRIMARY，其余 SECONDARY）。积分有效期分档卡进度条改为**剩余占比**（`remain/total`），≤7 天红否则品牌色；meta 行「已用 x」+「到期 · 倒计时」。猫猫旅行状态独立成小卡，右侧圆点 + 文案（待领取 / 旅行中 / 可派遣 / 今日已完成 / 待派遣）。
+- **风控检测与停用**：新增 `RiskDetector`（关键词表：验证码 / 风控 / 频率 / 429 / 403 / token 失效 / 未授权等）判定 `live.abnormal` 与原因；「冷却」「暂停」等旧胶囊移除，统一为 可用 / 异常 / 停用。新增 `AccountProfile.disabled`（序列化持久化，手动开关）；停用账号在批量操作 `confirmBatch` 中跳过，刷新余额仍覆盖有凭据账号。
+- **总积分数据**：`OAuthClient.CreditDetail` 新增 `totalAll`（`CreditGroups` 各分档总额度求和，缺失回退余额），`fetchState` 写入 `LiveState.totalAllCredits`。
+- **设置页**：外观改为分段控件（底槽 40dp、圆角 12dp、四段日间 / 夜间 / 跟随系统 / 日出日落，选中白/`#4A4A4A` 9dp 圆角 + 粗字），标题右挂「当前 · …」；数据区为 44dp 列表行（导出数据 / 导入本应用备份 / 导入外部账号 / 清空日志，发丝线分隔，右「›」）；关于区含应用名与版本号。移除「批量风控」面板与按键。
+- **主题 Token**：`Theme.kt` 新增 17 项（`btnBg / btnLine / btnSoft / btnSoftLine / btnSoftInk / btnOffBg / btnOffInk / segTrack / segOn / hair / dockBg / dockLine / dockActive / dockInactive / num / swTrack / swKnob`），浅深各一套。
+- 版本 1.2.0 / versionCode 13。
+
 ## 1.1.1 - 2026-12-11
 
 **参考 API 中转站源码采纳签到/风控规则；新增页面左右滑动切换**
