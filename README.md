@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.8**（versionCode 21） |
+| 版本 | **v1.2.9**（versionCode 22） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.8](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.8)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.9](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.9)）。
 
 ## 快速开始
 
@@ -42,7 +42,8 @@
 
 ### 桌面小组件（账户总览）
 - **形态**：标准 Android AppWidget（RemoteViews），ColorOS 等桌面「添加组件」面板直接添加，无需 OPPO 审核（不走私有原子组件）。
-- **4×2 宽版**：左栏 账号总览 / 更新于 hh:mm、有效积分、占比条、状态行（可用 / 异常 / 停用）、底部有效占比（如 96.2%）；右栏 最近到期最多 2 条（色条 + 账号名 + 到期说明 + 积分）。
+- **4×2 宽版**：左栏 账号总览 / 更新于 hh:mm、有效积分、占比条、状态行（可用 / 异常 / 停用）、底部有效占比（标签 9.5sp 单行、数值 17sp 绿色粗体，超窄自动缩到 ≥7sp）；右栏 最近到期最多 2 条（色条 + 账号名 + 到期说明 + 积分）。
+- **5×2 超宽版**：布局同 4×2，左栏更宽（有效占比标签保持 12sp）；右栏加宽至 160dp、最近到期最多 3 条（v1.2.9 新增）。
 - **2×2 紧凑**：账户总览、有效积分、状态行、底部最近到期提示块（1 条；无到期绿色「30 天内无到期」；空态「点按此组件 打开 App 添加账号」）。
 - **交互与刷新**：纯展示、不含按钮；整块点击打开 App 并定位「总览」页；深浅色两套资源跟随系统；数据取本地展示摘要（不含令牌 / UID），App 内数据变化时主动推送刷新，另有 30 分钟系统兜底重绘，不发网络请求。
 
@@ -121,7 +122,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.8）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.9）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范

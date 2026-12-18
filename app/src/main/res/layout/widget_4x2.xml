@@ -193,15 +193,21 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- v1.2.9：实机 4×2 左栏偏窄，「有效占比」四字折成两行 → 缩到 9.5sp 固定单行，超窄自动再缩到 ≥7sp -->
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:autoSizeMaxTextSize="9.5sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:fontFamily="sans-serif-rounded"
                 android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="有效占比"
                 android:textColor="@color/widget_sub"
-                android:textSize="12sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/w_ratio"
