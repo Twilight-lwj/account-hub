@@ -16,10 +16,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * 桌面小组件「账户总览」四个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2）：
- *   5×2 超宽版：左栏 标题 / 有效积分 / 占比条 / 状态行 / 有效占比；右栏 最近到期 3 条
- *   4×2 宽版：左栏同 5×2；右栏 最近到期 2 条
- *   3×2 中宽版：左栏同 4×2（字号收窄）；右栏 最近到期 1 条
+ * 桌面小组件「账户总览」四个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；
+ * v1.2.12 起 5×2 / 4×2 / 3×2 左右两栏 1:1 均分，右侧最近到期最多 3 条并套 2×2 同款圆角高亮框）：
+ *   5×2 超宽版：左栏 标题 / 有效积分 / 占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 条高亮框
+ *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小）
+ *   3×2 中宽版：同 4×2（左栏字号按 3 格宽收窄）；右栏 最近到期最多 3 条高亮框
  *   2×2 紧凑：标题 / 有效积分 / 状态行 / 底部最近到期 1 条提示块
  *
  * 纯展示（RemoteViews），整块点击 → PendingIntent 打开 App 并定位「总览」页；
@@ -119,39 +120,7 @@ object WidgetRenderer {
             if (hasAccounts && hasState && totalAll > 0.0) String.format(Locale.getDefault(), "%.1f%%", validSum / totalAll * 100.0) else "—"
         )
 
-        // 右栏：最近到期（最多 2 条）
-        views.setTextViewText(R.id.w_expcount, "30 天内 ${expiries.size} 笔")
-        if (expiries.isNotEmpty()) {
-            bindExpiryRow(views, context, 0, expiries[0], now,
-                R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1)
-            val hasSecond = expiries.size >= 2
-            if (hasSecond) {
-                bindExpiryRow(views, context, 1, expiries[1], now,
-                    R.id.w_exp2, R.id.w_ebar2, R.id.w_ename2, R.id.w_emeta2, R.id.w_eamt2)
-            }
-            views.setViewVisibility(R.id.w_exp2, if (hasSecond) android.view.View.VISIBLE else android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exphair, if (hasSecond) android.view.View.VISIBLE else android.view.View.GONE)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.GONE)
-        } else {
-            views.setViewVisibility(R.id.w_exp1, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exp2, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exphair, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.VISIBLE)
-            when {
-                !hasAccounts -> {
-                    views.setTextViewText(R.id.w_noexp, "点按此组件 打开 App 添加账号")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                !hasState -> {
-                    views.setTextViewText(R.id.w_noexp, "尚未拉取积分")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                else -> {
-                    views.setTextViewText(R.id.w_noexp, "30 天内无到期")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_green))
-                }
-            }
-        }
+        bindExpiryPanel(views, context, expiries, now, hasAccounts, hasState)
 
         views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
         return views
@@ -173,6 +142,52 @@ object WidgetRenderer {
         views.setTextColor(metaId, color)
         views.setTextViewText(amountId, fmtNum(amount))
         views.setTextColor(amountId, color)
+    }
+
+    private val expiryRowIds: Array<IntArray> = arrayOf(
+        intArrayOf(R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1),
+        intArrayOf(R.id.w_exp2, R.id.w_ebar2, R.id.w_ename2, R.id.w_emeta2, R.id.w_eamt2),
+        intArrayOf(R.id.w_exp3, R.id.w_ebar3, R.id.w_ename3, R.id.w_emeta3, R.id.w_eamt3)
+    )
+
+    /**
+     * 右栏「最近到期」：3×2 / 4×2 / 5×2 统一最多 3 条，每条套琥珀圆角高亮框；
+     * 无到期 / 空态 / 尚未拉取时隐藏到期项，改显示绿色高亮框提示（v1.2.12）。
+     */
+    private fun bindExpiryPanel(
+        views: RemoteViews, context: Context, expiries: List<JSONObject>, now: Long,
+        hasAccounts: Boolean, hasState: Boolean
+    ) {
+        views.setTextViewText(R.id.w_expcount, "30 天内 ${expiries.size} 笔")
+        if (expiries.isNotEmpty()) {
+            for (i in expiryRowIds.indices) {
+                val ids = expiryRowIds[i]
+                if (i < expiries.size) {
+                    bindExpiryRow(views, context, i, expiries[i], now, ids[0], ids[1], ids[2], ids[3], ids[4])
+                    views.setViewVisibility(ids[0], android.view.View.VISIBLE)
+                } else {
+                    views.setViewVisibility(ids[0], android.view.View.GONE)
+                }
+            }
+            views.setViewVisibility(R.id.w_noexp, android.view.View.GONE)
+        } else {
+            for (ids in expiryRowIds) views.setViewVisibility(ids[0], android.view.View.GONE)
+            views.setViewVisibility(R.id.w_noexp, android.view.View.VISIBLE)
+            when {
+                !hasAccounts -> {
+                    views.setTextViewText(R.id.w_noexp_text, "点按此组件\n打开 App 添加账号")
+                    views.setTextColor(R.id.w_noexp_text, context.getColor(R.color.widget_sub))
+                }
+                !hasState -> {
+                    views.setTextViewText(R.id.w_noexp_text, "尚未拉取积分")
+                    views.setTextColor(R.id.w_noexp_text, context.getColor(R.color.widget_sub))
+                }
+                else -> {
+                    views.setTextViewText(R.id.w_noexp_text, "30 天内无到期")
+                    views.setTextColor(R.id.w_noexp_text, context.getColor(R.color.widget_green))
+                }
+            }
+        }
     }
 
     // ==================== 3×2 中宽版 ====================
@@ -213,30 +228,7 @@ object WidgetRenderer {
             if (hasAccounts && hasState && totalAll > 0.0) String.format(Locale.getDefault(), "%.1f%%", validSum / totalAll * 100.0) else "—"
         )
 
-        // 右栏：最近到期（最多 1 条）
-        views.setTextViewText(R.id.w_expcount, "30 天内 ${expiries.size} 笔")
-        if (expiries.isNotEmpty()) {
-            bindExpiryRow(views, context, 0, expiries[0], now,
-                R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.GONE)
-        } else {
-            views.setViewVisibility(R.id.w_exp1, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.VISIBLE)
-            when {
-                !hasAccounts -> {
-                    views.setTextViewText(R.id.w_noexp, "点按此组件\n打开 App 添加账号")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                !hasState -> {
-                    views.setTextViewText(R.id.w_noexp, "尚未拉取积分")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                else -> {
-                    views.setTextViewText(R.id.w_noexp, "30 天内无到期")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_green))
-                }
-            }
-        }
+        bindExpiryPanel(views, context, expiries, now, hasAccounts, hasState)
 
         views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
         return views
@@ -280,46 +272,7 @@ object WidgetRenderer {
             if (hasAccounts && hasState && totalAll > 0.0) String.format(Locale.getDefault(), "%.1f%%", validSum / totalAll * 100.0) else "—"
         )
 
-        // 右栏：最近到期（最多 3 条）
-        views.setTextViewText(R.id.w_expcount, "30 天内 ${expiries.size} 笔")
-        val rowIds = arrayOf(
-            intArrayOf(R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1),
-            intArrayOf(R.id.w_exp2, R.id.w_ebar2, R.id.w_ename2, R.id.w_emeta2, R.id.w_eamt2),
-            intArrayOf(R.id.w_exp3, R.id.w_ebar3, R.id.w_ename3, R.id.w_emeta3, R.id.w_eamt3)
-        )
-        if (expiries.isNotEmpty()) {
-            for (i in rowIds.indices) {
-                val idsRow = rowIds[i]
-                if (i < expiries.size) {
-                    bindExpiryRow(views, context, i, expiries[i], now, idsRow[0], idsRow[1], idsRow[2], idsRow[3], idsRow[4])
-                    views.setViewVisibility(idsRow[0], android.view.View.VISIBLE)
-                } else {
-                    views.setViewVisibility(idsRow[0], android.view.View.GONE)
-                }
-            }
-            views.setViewVisibility(R.id.w_exphair, if (expiries.size >= 2) android.view.View.VISIBLE else android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exphair2, if (expiries.size >= 3) android.view.View.VISIBLE else android.view.View.GONE)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.GONE)
-        } else {
-            for (idsRow in rowIds) views.setViewVisibility(idsRow[0], android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exphair, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_exphair2, android.view.View.GONE)
-            views.setViewVisibility(R.id.w_noexp, android.view.View.VISIBLE)
-            when {
-                !hasAccounts -> {
-                    views.setTextViewText(R.id.w_noexp, "点按此组件 打开 App 添加账号")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                !hasState -> {
-                    views.setTextViewText(R.id.w_noexp, "尚未拉取积分")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
-                }
-                else -> {
-                    views.setTextViewText(R.id.w_noexp, "30 天内无到期")
-                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_green))
-                }
-            }
-        }
+        bindExpiryPanel(views, context, expiries, now, hasAccounts, hasState)
 
         views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
         return views

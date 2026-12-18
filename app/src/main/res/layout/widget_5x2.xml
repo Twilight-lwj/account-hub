@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件「账户总览」5×2 超宽版（v1.2.9）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期 3 条 -->
+<!-- 桌面小组件「账户总览」5×2 超宽版（v1.2.12：左右均分 + 右侧 3 条高亮框到期）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -227,10 +227,11 @@
         android:layout_marginRight="11dp"
         android:background="@color/widget_hair" />
 
-    <!-- 右栏：最近到期（固定 138dp） -->
+    <!-- 右栏：最近到期（与左栏 1:1 均分；最多 3 条高亮框） -->
     <LinearLayout
-        android:layout_width="160dp"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:layout_weight="1"
         android:orientation="vertical">
 
         <LinearLayout
@@ -244,6 +245,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-rounded"
                 android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="最近到期"
                 android:textColor="@color/widget_text"
                 android:textSize="10.5sp"
@@ -263,224 +265,271 @@
                 android:textSize="8.5sp" />
         </LinearLayout>
 
-        <!-- 到期项 1 -->
+        <!-- 到期项 1（高亮框：2×2 同款圆角底 + 左侧色条） -->
         <LinearLayout
             android:id="@+id/w_exp1"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/w_ebar1"
-                android:layout_width="4dp"
-                android:layout_height="26dp"
-                android:background="@drawable/widget_ebar_amber" />
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="7dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/widget_expbox_amber"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="6dp"
+                android:paddingTop="4dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="4dp">
+
+                <ImageView
+                    android:id="@+id/w_ebar1"
+                    android:layout_width="4dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/widget_ebar_amber" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_ename1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/widget_text"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/w_emeta1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text=""
+                        android:textColor="@color/widget_amber"
+                        android:textSize="8sp" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/w_ename1"
-                    android:layout_width="match_parent"
+                    android:id="@+id/w_eamt1"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-rounded"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="—"
-                    android:textColor="@color/widget_text"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/w_emeta1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
+                    android:layout_marginLeft="5dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="8sp" />
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/w_eamt1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:fontFamily="sans-serif-rounded"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text=""
-                android:textColor="@color/widget_amber"
-                android:textSize="12sp"
-                android:textStyle="bold" />
         </LinearLayout>
-
-        <ImageView
-            android:id="@+id/w_exphair"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="2dp"
-            android:background="@color/widget_hair" />
-
-        <!-- 到期项 2 -->
+        <!-- 到期项 2（高亮框：2×2 同款圆角底 + 左侧色条） -->
         <LinearLayout
             android:id="@+id/w_exp2"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/w_ebar2"
-                android:layout_width="4dp"
-                android:layout_height="26dp"
-                android:background="@drawable/widget_ebar_amber" />
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="7dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/widget_expbox_amber"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="6dp"
+                android:paddingTop="4dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="4dp">
+
+                <ImageView
+                    android:id="@+id/w_ebar2"
+                    android:layout_width="4dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/widget_ebar_amber" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_ename2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/widget_text"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/w_emeta2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text=""
+                        android:textColor="@color/widget_amber"
+                        android:textSize="8sp" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/w_ename2"
-                    android:layout_width="match_parent"
+                    android:id="@+id/w_eamt2"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-rounded"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="—"
-                    android:textColor="@color/widget_text"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/w_emeta2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
+                    android:layout_marginLeft="5dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="8sp" />
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/w_eamt2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:fontFamily="sans-serif-rounded"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text=""
-                android:textColor="@color/widget_amber"
-                android:textSize="12sp"
-                android:textStyle="bold" />
         </LinearLayout>
-
-        <ImageView
-            android:id="@+id/w_exphair2"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="2dp"
-            android:background="@color/widget_hair" />
-
-        <!-- 到期项 3 -->
+        <!-- 到期项 3（高亮框：2×2 同款圆角底 + 左侧色条） -->
         <LinearLayout
             android:id="@+id/w_exp3"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/w_ebar3"
-                android:layout_width="4dp"
-                android:layout_height="26dp"
-                android:background="@drawable/widget_ebar_amber" />
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="7dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/widget_expbox_amber"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="6dp"
+                android:paddingTop="4dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="4dp">
+
+                <ImageView
+                    android:id="@+id/w_ebar3"
+                    android:layout_width="4dp"
+                    android:layout_height="22dp"
+                    android:background="@drawable/widget_ebar_amber" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/w_ename3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/widget_text"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/w_emeta3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-rounded"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text=""
+                        android:textColor="@color/widget_amber"
+                        android:textSize="8sp" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/w_ename3"
-                    android:layout_width="match_parent"
+                    android:id="@+id/w_eamt3"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-rounded"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="—"
-                    android:textColor="@color/widget_text"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/w_emeta3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
+                    android:layout_marginLeft="5dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="8sp" />
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/w_eamt3"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:fontFamily="sans-serif-rounded"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text=""
-                android:textColor="@color/widget_amber"
-                android:textSize="12sp"
-                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 无到期 / 空态 / 尚未拉取 提示 -->
-        <TextView
+        <!-- 无到期 / 空态 / 尚未拉取：绿色高亮框（高度随内容，居中） -->
+        <LinearLayout
             android:id="@+id/w_noexp"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-rounded"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="30 天内无到期"
-            android:textColor="@color/widget_green"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_expbox_green"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="6dp"
+                android:paddingTop="8dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="8dp">
+
+                <ImageView
+                    android:layout_width="4dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/widget_ebar_green" />
+
+                <TextView
+                    android:id="@+id/w_noexp_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-rounded"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="1dp"
+                    android:maxLines="2"
+                    android:text="30 天内无到期"
+                    android:textColor="@color/widget_green"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
