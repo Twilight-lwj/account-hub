@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件「账户总览」2×2 紧凑（v1.2.8）· 有效积分 + 状态行 + 底部最近到期 1 条提示块 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:paddingLeft="14dp"
+    android:paddingTop="13dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="13dp">
+
+    <TextView
+        android:id="@+id/w2_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-rounded"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="账户总览"
+        android:textColor="@color/widget_text"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/w2_lbl"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:fontFamily="sans-serif-rounded"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="有效积分"
+        android:textColor="@color/widget_sub"
+        android:textSize="9sp" />
+
+    <TextView
+        android:id="@+id/w2_valid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:autoSizeMaxTextSize="22sp"
+        android:autoSizeMinTextSize="13sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="sans-serif-rounded"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="—"
+        android:textColor="@color/widget_num"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <!-- 状态行：圆点承载语义色（可用 / 异常 / 停用） -->
+    <LinearLayout
+        android:id="@+id/w2_strow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:background="@drawable/widget_dot_green" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="3dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="可用"
+            android:textColor="@color/widget_sub"
+            android:textSize="8.5sp" />
+
+        <TextView
+            android:id="@+id/w2_usable"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="@color/widget_text"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_marginLeft="7dp"
+            android:background="@drawable/widget_dot_amber" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="3dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="异常"
+            android:textColor="@color/widget_sub"
+            android:textSize="8.5sp" />
+
+        <TextView
+            android:id="@+id/w2_abnormal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="@color/widget_text"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_marginLeft="7dp"
+            android:background="@drawable/widget_dot_red" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="3dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="停用"
+            android:textColor="@color/widget_sub"
+            android:textSize="8.5sp" />
+
+        <TextView
+            android:id="@+id/w2_disabled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:fontFamily="sans-serif-rounded"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="@color/widget_text"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 弹性留白：把提示块压到卡片底边 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+
+    <!-- 底部最近到期提示块 -->
+    <LinearLayout
+        android:id="@+id/w2_expbox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_expbox_amber"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="7dp"
+        android:paddingTop="6dp"
+        android:paddingRight="7dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/w2_ebar"
+            android:layout_width="3dp"
+            android:layout_height="26dp"
+            android:background="@drawable/widget_ebar_amber" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w2_elbl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-rounded"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="最近到期"
+                android:textColor="@color/widget_sub"
+                android:textSize="8sp" />
+
+            <TextView
+                android:id="@+id/w2_eval"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-rounded"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="@color/widget_amber"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

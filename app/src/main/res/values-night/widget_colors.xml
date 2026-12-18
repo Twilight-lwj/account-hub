@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件「账户总览」色板（v1.2.8）· 深色（跟随系统夜间）· 底色比 App 卡片暗一档，壁纸上清晰分层 -->
+<resources>
+    <color name="widget_bg">#1C1C1E</color>
+    <color name="widget_stroke">#1AEDEDED</color>
+    <color name="widget_text">#EDEDED</color>
+    <color name="widget_sub">#9E9E9E</color>
+    <color name="widget_faint">#8A8A8A</color>
+    <color name="widget_num">#8C96F2</color>
+    <color name="widget_green">#34D399</color>
+    <color name="widget_amber">#E5A54B</color>
+    <color name="widget_red">#FF6B6B</color>
+    <color name="widget_track">#1FEDEDED</color>
+    <color name="widget_hair">#1AEDEDED</color>
+    <color name="widget_expbox_amber_bg">#24E5A54B</color>
+    <color name="widget_expbox_green_bg">#1F34D399</color>
+</resources>

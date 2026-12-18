@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件「账户总览」色板（v1.2.8）· 浅色（跟随系统日间）· 墨账 Ink Ledger 延续 -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_stroke">#171A2231</color>
+    <color name="widget_text">#1A2231</color>
+    <color name="widget_sub">#5B6880</color>
+    <color name="widget_faint">#8B96A8</color>
+    <color name="widget_num">#3F49AD</color>
+    <color name="widget_green">#0F8A5F</color>
+    <color name="widget_amber">#A86412</color>
+    <color name="widget_red">#C62828</color>
+    <color name="widget_track">#171A2231</color>
+    <color name="widget_hair">#141A2231</color>
+    <color name="widget_expbox_amber_bg">#1AA86412</color>
+    <color name="widget_expbox_green_bg">#1A0F8A5F</color>
+</resources>

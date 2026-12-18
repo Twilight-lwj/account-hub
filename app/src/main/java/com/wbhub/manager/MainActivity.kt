@@ -147,6 +147,8 @@ class MainActivity : Activity() {
         pal = Theme.palette(this)
         lastNight = pal.night
         currentPage = savedInstanceState?.getInt("page", 0) ?: 0
+        // 桌面小组件点击：整块打开 App 并定位「总览」页
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_OPEN_OVERVIEW, false) == true) currentPage = 0
         store = SecureStore(this)
         accounts = store.load()
         val active = store.getActiveAccount()
@@ -162,6 +164,15 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         syncAutoTheme()
+    }
+
+    /** 桌面小组件点击（Activity 已在栈中时走这里）：切回「总览」页。 */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_OVERVIEW, false) && ::pages.isInitialized) {
+            if (currentPage != 0) showPage(0) else refreshAll()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -849,7 +860,7 @@ class MainActivity : Activity() {
         overviewContainer.addView(expiryRiskPanel())
     }
 
-    /** 总览页快捷操作卡片：四键批量操作 + 运行中进度（结果见日志）；平板双列时拉高、按键在剩余空间垂直居中。 */
+    /** 总览页快捷操作卡片：四键批量操作 + 一键启动 + 运行中进度（结果见日志）；平板双列时拉高、整组在剩余空间垂直居中。 */
     private fun batchCard(stretch: Boolean = false): View {
         val card = cardView()
         card.addView(sectionTitle("快捷操作", "结果见日志"))
@@ -958,7 +969,7 @@ class MainActivity : Activity() {
 
     /**
      * 快捷操作面板（仅总览页）：状态行圆点 + 进度条 + 四键
-     * （全部签到 / 全部领奖 / 全部派遣 / 刷新余额）。
+     * （全部签到 / 全部领奖 / 全部派遣 / 刷新余额）+ 通栏「一键启动」。
      * 运行中：执行中的按键为主操作淡底，其余按键转禁用态；进度实时更新。
      */
     private fun batchPanel(stretch: Boolean = false): View {
@@ -997,7 +1008,7 @@ class MainActivity : Activity() {
         overviewBatch += BatchViews(dot, status, bar)
         box.addView(bar)
 
-        // 平板双列：卡片被拉高时，按键上方与下方各一份等弹性空白 → 四键在剩余空间垂直居中
+        // 平板双列：卡片被拉高时，按键组上方一份弹性空白（下方一份在「一键启动」之后）→ 整组垂直居中
         if (stretch) {
             box.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0).apply { weight = 1f }
@@ -1030,7 +1041,20 @@ class MainActivity : Activity() {
         }
         box.addView(row)
 
-        // 平板双列：按键下方等分弹性空白，使四键在状态行与卡片底边之间居中（不再贴底）
+        // v1.2.8：四键正下方整行通栏「一键启动」（PRIMARY 主操作键）：逐账号 签到 → 领奖 → 派遣（START_ALL）
+        val startAllStyle = when {
+            batchRunning && runningBatch == BatchRunner.Action.START_ALL -> BtnStyle.PRIMARY
+            batchRunning -> BtnStyle.DISABLED
+            else -> BtnStyle.PRIMARY
+        }
+        val startAll = keyButton("一键启动", startAllStyle) {
+            confirmBatch(BatchRunner.Action.START_ALL)
+        }
+        if (batchRunning) startAll.isEnabled = false
+        startAll.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) BTN_H_COMPACT else BTN_H)).apply { topMargin = dp(8) }
+        box.addView(startAll)
+
+        // 平板双列：弹性空白包住「四键 + 一键启动」整组 → 整组在状态行与卡片底边之间垂直居中（上下留白均分）
         if (stretch) {
             box.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0).apply { weight = 1f }
@@ -1868,11 +1892,13 @@ class MainActivity : Activity() {
             BatchRunner.Action.CLAIM -> "没有待领旅行奖励的账号会自动跳过"
             BatchRunner.Action.START_ALL -> "每步已完成的自动跳过（签到→领奖→派遣）"
         }
+        // 一键启动 = 逐账号依次 签到 → 领奖 → 派遣；标题「一键启动 · N 个账号」/ 正文「将逐个账号执行（签到 → 领奖 → 派遣）」/ 主按钮「开始启动」
+        val execLine = if (action == BatchRunner.Action.START_ALL) "将逐个账号执行（签到 → 领奖 → 派遣）：" else "将逐个账号执行${name}："
         val est = if (action == BatchRunner.Action.START_ALL) targets.size * 9 / 60 + 1 else targets.size * 5 / 60 + 1
         AlertDialog.Builder(this)
             .setTitle("一键${name} · ${targets.size} 个账号")
             .setMessage(
-                "将逐个账号执行${name}：\n" +
+                execLine + "\n" +
                     "· 严格串行，不并发\n" +
                     "· 相邻账号随机间隔 3~8 秒\n" +
                     "· $skipNote\n" +
@@ -1888,7 +1914,7 @@ class MainActivity : Activity() {
         BatchRunner.Action.CHECKIN -> "签到"
         BatchRunner.Action.DEPART -> "派遣"
         BatchRunner.Action.CLAIM -> "领奖"
-        BatchRunner.Action.START_ALL -> "运行"
+        BatchRunner.Action.START_ALL -> "启动"
     }
 
     private fun runBatch(action: BatchRunner.Action, targets: List<AccountProfile>) {
@@ -1954,6 +1980,8 @@ class MainActivity : Activity() {
         if (!::overviewContainer.isInitialized) return
         runOnUiThread {
             safeUi("刷新界面") {
+                // 桌面小组件快照：账号 / 状态每次变化都写一份展示摘要并主动推送 AppWidget
+                WidgetData.publish(this, accounts, states)
                 refreshOverview()
                 refreshAccounts()
                 refreshSettings()
@@ -3175,6 +3203,12 @@ class MainActivity : Activity() {
             addView(View(this@MainActivity).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
             addView(cell(l2, v2, color2))
         }
+    }
+
+
+    companion object {
+        /** 桌面小组件 PendingIntent 附带：打开 App 后直接定位「总览」页。 */
+        const val EXTRA_OPEN_OVERVIEW = "open_overview"
     }
 
 }
