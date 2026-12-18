@@ -379,7 +379,7 @@ class MainActivity : Activity() {
         if (this::root.isInitialized) root.requestApplyInsets()
     }
 
-    /** 顶栏：只保留标题（44dp 内容行），手机左右 12dp、平板主区左右 16dp。 */
+    /** 顶栏：只保留标题（手机 44dp / 双列 52dp 内容行），手机左右 12dp、平板主区左右 16dp。 */
     private fun headerView(padH: Int = 12): View {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -388,12 +388,12 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(44))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 52 else 44))
             setPadding(dp(padH), 0, dp(padH), 0)
         }
         row.addView(TextView(this).apply {
             text = "账号管理中枢"
-            textSize = fsz(16f, 18f)
+            textSize = fsz(16f, 22f)
             useFont(true)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
@@ -714,7 +714,7 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             this.text = text
-            textSize = fsz(14.5f, 16f)
+            textSize = fsz(14.5f, 17f)
             useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
@@ -849,7 +849,7 @@ class MainActivity : Activity() {
         overviewContainer.addView(expiryRiskPanel())
     }
 
-    /** 总览页快捷操作卡片：四键批量操作 + 运行中进度（结果见日志）；平板双列时拉高、按键贴底。 */
+    /** 总览页快捷操作卡片：四键批量操作 + 运行中进度（结果见日志）；平板双列时拉高、按键在剩余空间垂直居中。 */
     private fun batchCard(stretch: Boolean = false): View {
         val card = cardView()
         card.addView(sectionTitle("快捷操作", "结果见日志"))
@@ -997,7 +997,7 @@ class MainActivity : Activity() {
         overviewBatch += BatchViews(dot, status, bar)
         box.addView(bar)
 
-        // 平板双列：卡片被拉高时，弹性空白把四键压到卡片底部（状态行留在顶部）
+        // 平板双列：卡片被拉高时，按键上方与下方各一份等弹性空白 → 四键在剩余空间垂直居中
         if (stretch) {
             box.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0).apply { weight = 1f }
@@ -1029,6 +1029,13 @@ class MainActivity : Activity() {
             row.addView(b)
         }
         box.addView(row)
+
+        // 平板双列：按键下方等分弹性空白，使四键在状态行与卡片底边之间居中（不再贴底）
+        if (stretch) {
+            box.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0).apply { weight = 1f }
+            })
+        }
 
         val cancel = TextView(this).apply {
             text = "停止当前批次"
