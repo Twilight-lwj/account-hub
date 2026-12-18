@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.1**（versionCode 14） |
+| 版本 | **v1.2.2**（versionCode 15） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.1](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.1)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.2](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.2)）。
 
 ## 快速开始
 
@@ -22,7 +22,7 @@
 ## 功能
 
 ### 总览
-- **账号总览卡**：标题右挂「更新于 hh:mm」；总积分（全部账号分档总额度合计，含已用 / 过期 / 未用）为主视觉，下方进度条 = 有效÷总；底部「有效积分：xxx」+「有效占比：x.x%」；状态圆点行（可用 / 异常 / 停用）。
+- **账号总览卡**：标题右挂「更新于 hh:mm」；有效积分（当前还可用合计）为主视觉，下方进度条 = 有效÷总；底部「总积分：xxx」（全部账号分档总额度合计，含已用 / 过期 / 未用）+「有效占比：x.x%」；状态圆点行（可用 / 异常 / 停用）。
 - **快捷操作卡**：四键「全部签到 / 全部领奖 / 全部派遣 / 刷新余额」；运行中在卡片内实时显示状态行 + 进度条 + 百分比，可「停止当前批次」；刷新余额对全部有凭据账号强刷状态。
 - **积分到期提醒卡**：按账号列出最近到期日当天**实际到期的积分**与倒计时（≤7 天标红，当天显示「今日到期」），标题右挂笔数与合计。
 
@@ -108,7 +108,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.1）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.2）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范

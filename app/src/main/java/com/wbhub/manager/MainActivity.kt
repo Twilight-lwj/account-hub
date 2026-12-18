@@ -91,6 +91,8 @@ class MainActivity : Activity() {
     private class DockItem(val root: LinearLayout, val icon: ImageView, val label: TextView)
     private val dockItems = mutableListOf<DockItem>()
     private var dockView: LinearLayout? = null
+    // 账号切换横向滚动容器：SwipeContainer 滑到该区域时不切页（交给它横向滚动 / 点击）
+    private var accountSwitchScroll: HorizontalScrollView? = null
     private lateinit var overviewContainer: LinearLayout
     private lateinit var accountContainer: LinearLayout
     private lateinit var settingsContainer: LinearLayout
@@ -232,6 +234,17 @@ class MainActivity : Activity() {
         private var downX = 0f
         private var downY = 0f
         private var tracking = false
+        private var blockedBySwitch = false
+
+        /** 手势起点是否落在账号切换横向滚动条内（含按钮与空白），是则本次手势不做切页。 */
+        private fun inSwitchBar(rawX: Float, rawY: Float): Boolean {
+            val v = accountSwitchScroll ?: return false
+            if (!v.isShown) return false
+            val loc = IntArray(2)
+            v.getLocationOnScreen(loc)
+            return rawX >= loc[0] && rawX <= loc[0] + v.width &&
+                rawY >= loc[1] && rawY <= loc[1] + v.height
+        }
 
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
@@ -239,8 +252,10 @@ class MainActivity : Activity() {
                     downX = ev.x
                     downY = ev.y
                     tracking = false
+                    blockedBySwitch = inSwitchBar(ev.rawX, ev.rawY)
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    if (blockedBySwitch) return false
                     val dx = ev.x - downX
                     val dy = ev.y - downY
                     // 只有明显「横向」且超过触摸阈值才拦截，避免抢走纵向滚动与点击
@@ -252,6 +267,7 @@ class MainActivity : Activity() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val was = tracking
                     tracking = false
+                    blockedBySwitch = false
                     if (was) return true
                 }
             }
@@ -638,11 +654,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) }
         }
+        // 主视觉 = 有效积分（当前还可用）；总积分（含已用 / 过期 / 未用）放到底部左侧
         creditsBox.addView(TextView(this).apply {
-            text = "总积分"; textSize = 11.5f; setTextColor(pal.sub); includeFontPadding = false
+            text = "有效积分"; textSize = 11.5f; setTextColor(pal.sub); includeFontPadding = false
         })
         creditsBox.addView(TextView(this).apply {
-            text = fmtNum(totalAll); textSize = 30f; setTypeface(null, Typeface.BOLD)
+            text = fmtNum(validSum); textSize = 30f; setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
         })
@@ -664,10 +681,10 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         }
         leftFoot.addView(TextView(this).apply {
-            text = "有效积分："; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
+            text = "总积分："; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
         })
         leftFoot.addView(TextView(this).apply {
-            text = fmtNum(validSum); textSize = 12f; setTypeface(null, Typeface.BOLD)
+            text = fmtNum(totalAll); textSize = 12f; setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text); includeFontPadding = false
         })
         bottom.addView(leftFoot)
@@ -880,6 +897,7 @@ class MainActivity : Activity() {
 
     private fun refreshAccounts() {
         accountContainer.removeAllViews()
+        accountSwitchScroll = null
         accountContainer.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(16))
 
         // 顶部操作条：扫码添加（主操作）/ 授权页登录 / 刷新
@@ -925,6 +943,7 @@ class MainActivity : Activity() {
             addView(chipRow)
         }
         accountContainer.addView(chipScroll)
+        accountSwitchScroll = chipScroll
 
         val live = states[current.id] ?: LiveState()
         accountContainer.addView(accountOverviewCard(current, live))
@@ -936,9 +955,11 @@ class MainActivity : Activity() {
     private fun accountOverviewCard(account: AccountProfile, live: LiveState): View {
         val card = cardView()
 
+        // 头行：左列为「账号名 + 状态 pill」与「平台 · UID」两行，右侧停用开关顶部对齐到第一行，
+        // 保证「正常 / 异常 / 已停用」与「停用」文案在同一水平线上。
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
         }
         val titleBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1272,14 +1293,21 @@ class MainActivity : Activity() {
 
     /** 账号手动停用开关：文字 + 轨道（不使用系统 Switch，避免主题色不统一）；关=中性灰、开=红。 */
     private fun disableSwitch(account: AccountProfile): View {
-        val wrap = LinearLayout(this).apply {
+        // 外层 44dp 热区（右列），内层内容行贴顶 1dp —— 让「停用」文案与左列账号名 / 状态 pill 同一水平线
+        val wrap = FrameLayout(this).apply {
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(44))
+        }
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            minimumHeight = dp(44)
             setPadding(dp(8), 0, 0, 0)
+            layoutParams = FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = dp(1)
+            }
         }
-        wrap.addView(TextView(this).apply {
+        row.addView(TextView(this).apply {
             text = "停用"
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
@@ -1302,7 +1330,8 @@ class MainActivity : Activity() {
                 leftMargin = dp(if (account.disabled) 17 else 3)
             }
         })
-        wrap.addView(track)
+        row.addView(track)
+        wrap.addView(row)
         wrap.setOnClickListener {
             val checked = !account.disabled
             updateAccount(account.copy(disabled = checked))
