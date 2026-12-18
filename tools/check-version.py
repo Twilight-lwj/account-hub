@@ -123,7 +123,12 @@ def check_release_apk(rep: Report, label: str, version: str):
     if not dist.is_dir():
         rep.note("发行版/ 目录不存在（未在本地构建过），跳过产物文件名校验")
         return
-    apks = sorted(dist.glob("*-发行版*.apk"))
+    # 按版本号数值排序（字符串排序会把 1.2.10 排在 1.2.9 前面）
+    def ver_key(p: Path):
+        m = re.search(r"发行版([\d.]+)\.apk$", p.name)
+        return tuple(int(x) for x in m.group(1).split(".")) if m else (0,)
+
+    apks = sorted(dist.glob("*-发行版*.apk"), key=ver_key)
     if not apks:
         rep.note("发行版/ 内暂无 APK，跳过")
         return

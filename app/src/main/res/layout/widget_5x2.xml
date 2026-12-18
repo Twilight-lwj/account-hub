@@ -29,7 +29,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-rounded"
                 android:includeFontPadding="false"
-                android:text="账号总览"
+                android:text="账户总览"
                 android:textColor="@color/widget_text"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />

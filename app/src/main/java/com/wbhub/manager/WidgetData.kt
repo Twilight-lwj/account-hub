@@ -79,13 +79,15 @@ object WidgetData {
         }
     }
 
-    /** 主动推送：对三个尺寸的已添加组件逐个重绘（只读本地快照，不触网）。 */
+    /** 主动推送：对四个尺寸的已添加组件逐个重绘（只读本地快照，不触网）。 */
     fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context)
-        val ids4 = mgr.getAppWidgetIds(ComponentName(context, Widget4x2Provider::class.java))
-        if (ids4.isNotEmpty()) WidgetRenderer.render4x2(context, mgr, ids4)
         val ids5 = mgr.getAppWidgetIds(ComponentName(context, Widget5x2Provider::class.java))
         if (ids5.isNotEmpty()) WidgetRenderer.render5x2(context, mgr, ids5)
+        val ids4 = mgr.getAppWidgetIds(ComponentName(context, Widget4x2Provider::class.java))
+        if (ids4.isNotEmpty()) WidgetRenderer.render4x2(context, mgr, ids4)
+        val ids3 = mgr.getAppWidgetIds(ComponentName(context, Widget3x2Provider::class.java))
+        if (ids3.isNotEmpty()) WidgetRenderer.render3x2(context, mgr, ids3)
         val ids2 = mgr.getAppWidgetIds(ComponentName(context, Widget2x2Provider::class.java))
         if (ids2.isNotEmpty()) WidgetRenderer.render2x2(context, mgr, ids2)
     }

@@ -2,10 +2,12 @@
 <resources>
     <string name="app_name">账号管理中枢</string>
     <!-- 桌面小组件（v1.2.8） -->
-    <string name="widget_4x2_label">账户总览（4×2）</string>
     <string name="widget_5x2_label">账户总览（5×2）</string>
+    <string name="widget_4x2_label">账户总览（4×2）</string>
+    <string name="widget_3x2_label">账户总览（3×2）</string>
     <string name="widget_2x2_label">账户总览（2×2）</string>
-    <string name="widget_4x2_desc">有效积分、占比、可用 / 异常 / 停用与最近到期（宽版）</string>
     <string name="widget_5x2_desc">有效积分、占比、可用 / 异常 / 停用与最近到期 3 条（超宽版）</string>
+    <string name="widget_4x2_desc">有效积分、占比、可用 / 异常 / 停用与最近到期 2 条（宽版）</string>
+    <string name="widget_3x2_desc">有效积分、占比、可用 / 异常 / 停用与最近到期 1 条（中宽版）</string>
     <string name="widget_2x2_desc">有效积分、状态与最近到期（紧凑）</string>
 </resources>

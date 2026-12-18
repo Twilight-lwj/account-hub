@@ -16,9 +16,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * 桌面小组件「账户总览」三个尺寸（v1.2.8 起；v1.2.9 新增 5×2）：
- *   4×2 宽版：左栏 标题 / 有效积分 / 占比条 / 状态行 / 底部有效占比；右栏 最近到期 2 条
- *   5×2 超宽版：左栏同 4×2；右栏加宽 160dp、最近到期 3 条
+ * 桌面小组件「账户总览」四个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2）：
+ *   5×2 超宽版：左栏 标题 / 有效积分 / 占比条 / 状态行 / 有效占比；右栏 最近到期 3 条
+ *   4×2 宽版：左栏同 5×2；右栏 最近到期 2 条
+ *   3×2 中宽版：左栏同 4×2（字号收窄）；右栏 最近到期 1 条
  *   2×2 紧凑：标题 / 有效积分 / 状态行 / 底部最近到期 1 条提示块
  *
  * 纯展示（RemoteViews），整块点击 → PendingIntent 打开 App 并定位「总览」页；
@@ -31,6 +32,16 @@ class Widget4x2Provider : AppWidgetProvider() {
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
         WidgetRenderer.render4x2(context.applicationContext, appWidgetManager, intArrayOf(appWidgetId))
+    }
+}
+
+class Widget3x2Provider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        WidgetRenderer.render3x2(context.applicationContext, appWidgetManager, appWidgetIds)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
+        WidgetRenderer.render3x2(context.applicationContext, appWidgetManager, intArrayOf(appWidgetId))
     }
 }
 
@@ -162,6 +173,73 @@ object WidgetRenderer {
         views.setTextColor(metaId, color)
         views.setTextViewText(amountId, fmtNum(amount))
         views.setTextColor(amountId, color)
+    }
+
+    // ==================== 3×2 中宽版 ====================
+
+    fun render3x2(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        if (ids.isEmpty()) return
+        val data = WidgetData.read(context) ?: JSONObject()
+        val views = build3x2(context, data)
+        ids.forEach { id -> mgr.updateAppWidget(id, views) }
+    }
+
+    private fun build3x2(context: Context, data: JSONObject): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_3x2)
+        val now = System.currentTimeMillis()
+
+        val hasAccounts = data.optBoolean("hasAccounts", false)
+        val hasState = data.optBoolean("hasState", false)
+        val validSum = data.optDouble("validSum", 0.0)
+        val totalAll = data.optDouble("totalAll", 0.0)
+        val usable = data.optInt("usable", 0)
+        val abnormal = data.optInt("abnormal", 0)
+        val disabled = data.optInt("disabled", 0)
+        val savedAt = data.optLong("savedAt", 0L)
+        val expiries = expiriesWithinWindow(data.optJSONArray("expiries"), now)
+
+        // 左栏（同 4×2，字号按 3×2 收窄）
+        views.setTextViewText(R.id.w_meta, if (savedAt > 0L) "更新于 ${hourMinute(savedAt)}" else "")
+        views.setTextViewText(R.id.w_valid, if (hasAccounts && hasState) fmtNum(validSum) else "—")
+        val percent = if (hasAccounts && hasState && totalAll > 0.0) {
+            (validSum / totalAll * 100.0).coerceIn(0.0, 100.0).roundToInt()
+        } else 0
+        views.setProgressBar(R.id.w_bar, 100, percent, false)
+        views.setTextViewText(R.id.w_usable, usable.toString())
+        views.setTextViewText(R.id.w_abnormal, abnormal.toString())
+        views.setTextViewText(R.id.w_disabled, disabled.toString())
+        views.setTextViewText(
+            R.id.w_ratio,
+            if (hasAccounts && hasState && totalAll > 0.0) String.format(Locale.getDefault(), "%.1f%%", validSum / totalAll * 100.0) else "—"
+        )
+
+        // 右栏：最近到期（最多 1 条）
+        views.setTextViewText(R.id.w_expcount, "30 天内 ${expiries.size} 笔")
+        if (expiries.isNotEmpty()) {
+            bindExpiryRow(views, context, 0, expiries[0], now,
+                R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1)
+            views.setViewVisibility(R.id.w_noexp, android.view.View.GONE)
+        } else {
+            views.setViewVisibility(R.id.w_exp1, android.view.View.GONE)
+            views.setViewVisibility(R.id.w_noexp, android.view.View.VISIBLE)
+            when {
+                !hasAccounts -> {
+                    views.setTextViewText(R.id.w_noexp, "点按此组件\n打开 App 添加账号")
+                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
+                }
+                !hasState -> {
+                    views.setTextViewText(R.id.w_noexp, "尚未拉取积分")
+                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_sub))
+                }
+                else -> {
+                    views.setTextViewText(R.id.w_noexp, "30 天内无到期")
+                    views.setTextColor(R.id.w_noexp, context.getColor(R.color.widget_green))
+                }
+            }
+        }
+
+        views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
+        return views
     }
 
     // ==================== 5×2 超宽版 ====================
