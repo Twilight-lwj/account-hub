@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -23,6 +24,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
@@ -119,6 +121,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler()
+        // 应用屏幕方向偏好（跟随系统 / 竖屏 / 横屏），重建后自动恢复
+        ScreenOrientation.apply(this)
         pal = Theme.palette(this)
         lastNight = pal.night
         currentPage = savedInstanceState?.getInt("page", 0) ?: 0
@@ -955,21 +959,13 @@ class MainActivity : Activity() {
     private fun accountOverviewCard(account: AccountProfile, live: LiveState): View {
         val card = cardView()
 
-        // 头行：左列为「账号名 + 状态 pill」与「平台 · UID」两行，右侧停用开关顶部对齐到第一行，
-        // 保证「正常 / 异常 / 已停用」与「停用」文案在同一水平线上。
+        // 头行：账号名 + 状态 pill + 停用开关放在同一横行内垂直居中（行高由 21dp 轨道决定），
+        // 三者中心线一致，「正常 / 异常 / 已停用」与「停用」严格同一水平线；「平台 · UID」另起一行。
         val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.TOP
-        }
-        val titleBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-        }
-        val nameRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        nameRow.addView(TextView(this).apply {
+        head.addView(TextView(this).apply {
             text = account.alias; textSize = 17f; setTypeface(null, Typeface.BOLD)
             setTextColor(pal.text)
             includeFontPadding = false
@@ -996,16 +992,17 @@ class MainActivity : Activity() {
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(4) }
         })
-        nameRow.addView(pill)
-        titleBox.addView(nameRow)
-        titleBox.addView(TextView(this).apply {
+        head.addView(pill)
+        val switchView = disableSwitch(account)
+        head.addView(switchView)
+        card.addView(head)
+        card.addView(TextView(this).apply {
             text = "${account.platform} · ${maskUid(account.id)}"
             textSize = 11f; setTextColor(pal.faint); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(3) }
         })
-        head.addView(titleBox)
-        head.addView(disableSwitch(account))
-        card.addView(head)
+        // 停用开关内容行仅 21dp 高，用 TouchDelegate 把纵向点击热区扩到 44dp
+        expandTouchY(card, switchView, dp(11))
 
         // 异常原因行（风控 / 有效性检测 / 状态拉取错误）
         val reason = when {
@@ -1293,19 +1290,12 @@ class MainActivity : Activity() {
 
     /** 账号手动停用开关：文字 + 轨道（不使用系统 Switch，避免主题色不统一）；关=中性灰、开=红。 */
     private fun disableSwitch(account: AccountProfile): View {
-        // 外层 44dp 热区（右列），内层内容行贴顶 1dp —— 让「停用」文案与左列账号名 / 状态 pill 同一水平线
-        val wrap = FrameLayout(this).apply {
-            isClickable = true
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(44))
-        }
+        // 内容行直接放进账号卡头行，与账号名 / 状态 pill 同一容器垂直居中，保证文字同一水平线
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
             setPadding(dp(8), 0, 0, 0)
-            layoutParams = FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                gravity = Gravity.TOP or Gravity.END
-                topMargin = dp(1)
-            }
         }
         row.addView(TextView(this).apply {
             text = "停用"
@@ -1331,17 +1321,57 @@ class MainActivity : Activity() {
             }
         })
         row.addView(track)
-        wrap.addView(row)
-        wrap.setOnClickListener {
+        row.setOnClickListener {
             val checked = !account.disabled
             updateAccount(account.copy(disabled = checked))
             addLog("账号 ${account.alias} ${if (checked) "已停用" else "已启用"}")
-            wrap.post { refreshAll() }
+            row.post { refreshAll() }
         }
-        return wrap
+        return row
+    }
+
+    /** 把 target 在 parent 内的纵向点击热区上下各扩展 extraPx（不改变布局高度；布局完成后写入）。 */
+    private fun expandTouchY(parent: View, target: View, extraPx: Int) {
+        if (extraPx <= 0) return
+        parent.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                if (parent.width <= 0 || target.width <= 0) return
+                parent.removeOnLayoutChangeListener(this)
+                val rect = Rect()
+                (parent as? ViewGroup)?.offsetDescendantRectToMyCoords(target, rect) ?: return
+                val area = Rect(rect.left, rect.top - extraPx, rect.right, rect.bottom + extraPx)
+                parent.touchDelegate = TouchDelegate(area, target)
+            }
+        })
     }
 
     // ==================== 设置页 ====================
+
+    /** 分段控件：40dp 底槽 + 选中亮底 9dp 圆角加粗（外观四段 / 屏幕方向三段共用）。 */
+    private fun segmentedControl(options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit): View {
+        val seg = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(pal.segTrack, 12)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(40))
+        }
+        options.forEachIndexed { i, (value, label) ->
+            val on = value == selected
+            seg.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                isSingleLine = true
+                setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (on) pal.text else pal.sub)
+                if (on) background = rounded(pal.segOn, 9)
+                layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (i > 0) leftMargin = dp(2) }
+                setOnClickListener { onPick(value) }
+            })
+        }
+        return seg
+    }
 
     private fun refreshSettings() {
         settingsContainer.removeAllViews()
@@ -1358,38 +1388,36 @@ class MainActivity : Activity() {
             else -> "日间模式"
         }
         look.addView(sectionTitle("外观", "当前 · $modeLabel"))
-        val segModes = listOf(
-            Theme.MODE_LIGHT to "日间",
-            Theme.MODE_DARK to "夜间",
-            Theme.MODE_SYSTEM to "跟随系统",
-            Theme.MODE_SOLAR to "日出日落"
-        )
-        val seg = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = rounded(pal.segTrack, 12)
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(40))
-        }
-        segModes.forEachIndexed { i, (m, label) ->
-            val on = m == curMode
-            seg.addView(TextView(this).apply {
-                text = label
-                textSize = 12f
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                isSingleLine = true
-                setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (on) pal.text else pal.sub)
-                if (on) background = rounded(pal.segOn, 9)
-                layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (i > 0) leftMargin = dp(2) }
-                setOnClickListener { setThemeMode(m) }
-            })
-        }
-        look.addView(seg)
+        look.addView(segmentedControl(
+            listOf(
+                Theme.MODE_LIGHT to "日间",
+                Theme.MODE_DARK to "夜间",
+                Theme.MODE_SYSTEM to "跟随系统",
+                Theme.MODE_SOLAR to "日出日落"
+            ),
+            curMode
+        ) { setThemeMode(it) })
         look.addView(bodyText(Theme.modeNote(this), 11f, pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
         })
         settingsContainer.addView(look)
+
+        // 屏幕方向：位于外观下方，三档分段（跟随系统 / 竖屏模式 / 横屏模式），切换即时生效并持久化
+        val orient = cardView()
+        val curOrient = ScreenOrientation.mode(this)
+        orient.addView(sectionTitle("屏幕方向", "当前 · ${ScreenOrientation.label(curOrient)}"))
+        orient.addView(segmentedControl(
+            listOf(
+                ScreenOrientation.MODE_SYSTEM to "跟随系统",
+                ScreenOrientation.MODE_PORTRAIT to "竖屏模式",
+                ScreenOrientation.MODE_LANDSCAPE to "横屏模式"
+            ),
+            curOrient
+        ) { setScreenMode(it) })
+        orient.addView(bodyText(ScreenOrientation.note(this, curOrient), 11f, pal.faint).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
+        })
+        settingsContainer.addView(orient)
 
         // 数据：四动作列表行（每行 44dp、左文案右箭头、发丝线分隔；清空日志整行红）
         val data = cardView()
@@ -1468,6 +1496,11 @@ class MainActivity : Activity() {
         Theme.setMode(this, newMode)
         lastNight = Theme.isNight(this)
         recreate()
+    }
+
+    private fun setScreenMode(newMode: Int) {
+        ScreenOrientation.setMode(this, newMode)
+        refreshSettings()
     }
 
     // ==================== 批量操作 ====================

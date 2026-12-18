@@ -2,6 +2,15 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.2.3 - 2026-12-18
+
+**状态与停用对齐修复；设置新增「屏幕方向」卡片**
+
+- **对齐根因与修复**：此前把停用开关贴顶 1dp（内容行 21dp 高），而左侧状态 pill 在「账号名」行（17sp 字高约 20dp）内居中，两者中心线差约 1.5dp，仍可见错位。现改为「账号名 + 状态 pill + 停用开关」放进**同一横行**（`gravity = CENTER_VERTICAL`），三者相对同一条中心线居中，文字严格同一水平线；「平台 · UID」另起一行。停用开关内容行高 21dp，通过 `TouchDelegate` 将纵向点击热区上下各扩 11dp（合计 43dp ≈ 44dp）。
+- **设置新增「屏幕方向」卡片**（位于「外观」下方）：三档分段控件 —— 跟随系统 / 竖屏模式 / 横屏模式，标题右挂「当前 · …」，下方说明随模式变化；偏好存 `wbhub_screen` SharedPreferences，`ScreenOrientation.apply()` 在 `onCreate` 与切换时调用（跟随系统 = `SCREEN_ORIENTATION_UNSPECIFIED`，竖屏 = `PORTRAIT`，横屏 = `LANDSCAPE`），清单已声明 `configChanges` 旋转不重建。
+- 设置页分段控件抽为 `segmentedControl()`，外观与屏幕方向共用。
+- 版本 1.2.3 / versionCode 16。
+
 ## 1.2.2 - 2026-12-18
 
 **总览积分主次互换；账号切换栏不再带动整页切换；账号卡头部状态与停用对齐**
