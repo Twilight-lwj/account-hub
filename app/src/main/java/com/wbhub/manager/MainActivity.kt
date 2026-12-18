@@ -85,10 +85,10 @@ class MainActivity : Activity() {
     private val TAB_PAD_H = 14
     private val TAB_PAD_TOP = 6
     private val TAB_PAD_BOTTOM = 30
-    // 平板账号页紧凑规格：操作键高 36dp / 圆角 10dp / 字号 12.5sp
-    private val BTN_H_COMPACT = 36
+    // 平板账号页紧凑规格 / 平板统一按键规格（v1.2.6）：所有矩形操作键高 38dp / 圆角 10dp / 字号 13.5sp
+    private val BTN_H_COMPACT = 38
     private val BTN_R_COMPACT = 10
-    private val BTN_TEXT_COMPACT = 12.5f
+    private val BTN_TEXT_COMPACT = 13.5f
 
     private lateinit var store: SecureStore
     private var accounts: MutableList<AccountProfile> = mutableListOf()
@@ -393,7 +393,7 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             text = "账号管理中枢"
-            textSize = 16f
+            textSize = fsz(16f, 18f)
             useFont(true)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
@@ -454,13 +454,13 @@ class MainActivity : Activity() {
     }
 
     /**
-     * 平板左侧边栏（Rail）：宽 84dp（含右侧 1px 发丝线）、底色 dockBg；导航项高 64dp、圆角 14dp、
-     * 左右留 8dp、顶部 12dp、项间距 8dp；图标 24dp 在上 + 文案 12sp 在下（间距 4dp）。
+     * 平板左侧边栏（Rail）：宽 84dp、底色与页面一致（pal.bg）、无分割线（v1.2.6）；
+     * 导航项高 64dp、圆角 14dp、左右留 8dp、顶部 12dp、项间距 8dp；图标 24dp 在上 + 文案在下（双列 13sp / 单列 12sp）。
      */
     private fun railBar(): FrameLayout {
         val frame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(RAIL_W), MATCH_PARENT)
-            setBackgroundColor(pal.dockBg)
+            setBackgroundColor(pal.bg)
         }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -490,7 +490,7 @@ class MainActivity : Activity() {
             }
             val text = TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = fsz(12f, 13f)
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) }
             }
@@ -500,11 +500,6 @@ class MainActivity : Activity() {
             dockItems.add(DockItem(item, icon, text, rail = true))
         }
         frame.addView(col)
-        // 右侧 1px 发丝分割线
-        frame.addView(View(this).apply {
-            setBackgroundColor(pal.dockLine)
-            layoutParams = FrameLayout.LayoutParams(dp(1), MATCH_PARENT).apply { gravity = Gravity.END }
-        })
         return frame
     }
 
@@ -533,6 +528,9 @@ class MainActivity : Activity() {
     // ==================== UI 小工具 ====================
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    /** 平板双列字号（v1.2.6）：twoPane 时用放大后的平板值，手机 / 平板窄幅单列保持原值。 */
+    private fun fsz(phone: Float, tablet: Float): Float = if (twoPane) tablet else phone
 
     /**
      * 全站文字按键统一构造器（TextView 自绘，不用 Button）。
@@ -707,7 +705,7 @@ class MainActivity : Activity() {
         setStroke(dp(1).coerceAtLeast(1), tint(pal.text, if (pal.night) 40 else 26))
     }
 
-    /** 卡片头：标题左（14.5sp 粗）、元信息右（11sp 次淡），同一行。 */
+    /** 卡片头：标题左（手机 14.5sp / 平板 16sp 粗）、元信息右（11 / 12sp 次淡），同一行。 */
     private fun sectionTitle(text: String, meta: String = ""): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -716,7 +714,7 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             this.text = text
-            textSize = 14.5f
+            textSize = fsz(14.5f, 16f)
             useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
@@ -724,7 +722,7 @@ class MainActivity : Activity() {
         })
         if (meta.isNotBlank()) row.addView(TextView(this).apply {
             this.text = meta
-            textSize = 11f
+            textSize = fsz(11f, 12f)
             useFont(false)
             setTextColor(pal.faint)
             includeFontPadding = false
@@ -766,12 +764,14 @@ class MainActivity : Activity() {
     /** 墨账 v1 按键分级：主操作 / 次操作 / 禁用，主色实心块全部退场。 */
     private enum class BtnStyle { PRIMARY, SECONDARY, DISABLED }
 
-    private fun keyButton(label: String, style: BtnStyle = BtnStyle.SECONDARY, small: Boolean = false, onClick: (() -> Unit)? = null): TextView =
-        buttonView(if (small) BTN_TEXT_COMPACT else BTN_TEXT).apply {
+    private fun keyButton(label: String, style: BtnStyle = BtnStyle.SECONDARY, small: Boolean = false, onClick: (() -> Unit)? = null): TextView {
+        // 平板双列下所有操作键统一为紧凑统一规格（38dp / 10dp / 13.5sp）；手机保持 44dp / 12dp / 13sp
+        val compactKey = small || twoPane
+        return buttonView(if (compactKey) BTN_TEXT_COMPACT else BTN_TEXT).apply {
             text = label
-            textSize = if (small) BTN_TEXT_COMPACT else BTN_TEXT
+            textSize = if (compactKey) BTN_TEXT_COMPACT else BTN_TEXT
             isSingleLine = true
-            val radius = if (small) BTN_R_COMPACT else BTN_R
+            val radius = if (compactKey) BTN_R_COMPACT else BTN_R
             when (style) {
                 BtnStyle.PRIMARY -> {
                     setTextColor(pal.btnSoftInk)
@@ -794,20 +794,22 @@ class MainActivity : Activity() {
             }
             if (onClick != null) setOnClickListener { onClick() }
         }
+    }
 
-    /** 账号切换键：圆角矩形（12dp），高 36dp；选中=主色淡底+粗字+前置 5dp 圆点，未选中=白底细描边。 */
+    /** 账号切换键：圆角矩形（12dp），手机高 36dp / 平板高 38dp；字号 12.5 / 13.5sp；选中=主色淡底+粗字+前置圆点。 */
     private fun chipButton(label: String, selected: Boolean, onClick: () -> Unit): TextView =
         TextView(this).apply {
             text = label
-            textSize = 12.5f
+            textSize = fsz(12.5f, 13.5f)
             gravity = Gravity.CENTER
             includeFontPadding = false
             isSingleLine = true
             minHeight = 0
             minimumHeight = 0
             minimumWidth = 0
-            setPadding(dp(13), 0, dp(13), 0)
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(36)).apply { rightMargin = dp(6) }
+            val padH = if (twoPane) 14 else 13
+            setPadding(dp(padH), 0, dp(padH), 0)
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(if (twoPane) 38 else 36)).apply { rightMargin = dp(6) }
             if (selected) {
                 setTextColor(pal.btnSoftInk)
                 useFont(true)
@@ -896,10 +898,10 @@ class MainActivity : Activity() {
         }
         // 主视觉 = 有效积分（当前还可用）；总积分（含已用 / 过期 / 未用）放到底部左侧
         creditsBox.addView(TextView(this).apply {
-            text = "有效积分"; textSize = 11.5f; setTextColor(pal.sub); includeFontPadding = false
+            text = "有效积分"; textSize = fsz(11.5f, 12.5f); setTextColor(pal.sub); includeFontPadding = false
         })
         creditsBox.addView(TextView(this).apply {
-            text = fmtNum(validSum); textSize = 30f; useFont(true)
+            text = fmtNum(validSum); textSize = fsz(30f, 34f); useFont(true)
             setTextColor(pal.text); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
         })
@@ -921,16 +923,16 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         }
         leftFoot.addView(TextView(this).apply {
-            text = "总积分："; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
+            text = "总积分："; textSize = fsz(12f, 13f); setTextColor(pal.sub); includeFontPadding = false
         })
         leftFoot.addView(TextView(this).apply {
-            text = fmtNum(totalAll); textSize = 12f; useFont(true)
+            text = fmtNum(totalAll); textSize = fsz(12f, 13f); useFont(true)
             setTextColor(pal.text); includeFontPadding = false
         })
         bottom.addView(leftFoot)
         bottom.addView(TextView(this).apply {
             text = "有效占比：${String.format(Locale.getDefault(), "%.1f", ratio)}%"
-            textSize = 12f; setTextColor(pal.green); useFont(true); includeFontPadding = false
+            textSize = fsz(12f, 13f); setTextColor(pal.green); useFont(true); includeFontPadding = false
         })
         creditsBox.addView(bottom)
         card.addView(creditsBox)
@@ -944,11 +946,11 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         addView(dotView(6, color))
         addView(TextView(this@MainActivity).apply {
-            text = label; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
+            text = label; textSize = fsz(12f, 13f); setTextColor(pal.sub); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(5) }
         })
         addView(TextView(this@MainActivity).apply {
-            text = value.toString(); textSize = 12f; useFont(true)
+            text = value.toString(); textSize = fsz(12f, 13f); useFont(true)
             setTextColor(pal.text); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(3) }
         })
@@ -974,7 +976,7 @@ class MainActivity : Activity() {
         statusRow.addView(dot)
         val status = TextView(this).apply {
             text = if (batchRunning) batchProgressLine else "就绪 · 共 ${accounts.size} 个账号"
-            textSize = 11.5f
+            textSize = fsz(11.5f, 12.5f)
             setTextColor(if (batchRunning) pal.primary else pal.faint)
             includeFontPadding = false
             isSingleLine = true
@@ -1023,14 +1025,14 @@ class MainActivity : Activity() {
                 if (action == null) refreshBalanceAll() else confirmBatch(action)
             }
             if (batchRunning) b.isEnabled = false
-            b.layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f)
+            b.layoutParams = LinearLayout.LayoutParams(0, dp(if (twoPane) BTN_H_COMPACT else BTN_H), 1f)
             row.addView(b)
         }
         box.addView(row)
 
         val cancel = TextView(this).apply {
             text = "停止当前批次"
-            textSize = 12f
+            textSize = fsz(12f, 13f)
             setTextColor(pal.red)
             gravity = Gravity.CENTER
             includeFontPadding = false
@@ -1090,7 +1092,7 @@ class MainActivity : Activity() {
 
         if (risky.isEmpty()) {
             card.addView(sectionTitle("积分到期提醒"))
-            card.addView(bodyText("暂无 30 天内到期的积分，或尚未拉取到有效期数据。", 12f, pal.sub))
+            card.addView(bodyText("暂无 30 天内到期的积分，或尚未拉取到有效期数据。", fsz(12f, 13f), pal.sub))
             return card
         }
         card.addView(sectionTitle("积分到期提醒", "${risky.size} 笔 · 合计 ${fmtNum(risky.sumOf { it.second })}"))
@@ -1110,30 +1112,30 @@ class MainActivity : Activity() {
                 // 平板双列：到期卡拉高到左列总高，各到期行均分高度（行内已垂直居中）
                 if (stretch) layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { weight = 1f }
             }
-            // 左侧紧急度色条 3×26dp（≤7 天红、其余琥珀）
+            // 左侧紧急度色条 3×26dp（平板 28dp；≤7 天红、其余琥珀）
             row.addView(View(this).apply {
                 background = rounded(color, 2)
-                layoutParams = LinearLayout.LayoutParams(dp(3), dp(26)).apply { rightMargin = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(dp(3), dp(if (twoPane) 28 else 26)).apply { rightMargin = dp(10) }
             })
             val left = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             }
             left.addView(TextView(this).apply {
-                text = acc.alias; textSize = 13f; setTextColor(pal.text); useFont(true)
+                text = acc.alias; textSize = fsz(13f, 14.5f); setTextColor(pal.text); useFont(true)
                 includeFontPadding = false
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             left.addView(TextView(this).apply {
                 text = "${fmtDate(nearest)} 到期 · ${remainText(nearest)}"
-                textSize = 11f; setTextColor(color)
+                textSize = fsz(11f, 12f); setTextColor(color)
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(2) }
             })
             row.addView(left)
             row.addView(TextView(this).apply {
-                text = fmtNum(soon); textSize = 15f; useFont(true)
+                text = fmtNum(soon); textSize = fsz(15f, 16.5f); useFont(true)
                 setTextColor(color)
                 includeFontPadding = false
                 gravity = Gravity.END
@@ -1156,12 +1158,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
+        val barH = if (twoPane) BTN_H_COMPACT else BTN_H
         val add = keyButton("扫码添加", BtnStyle.PRIMARY) { showScanLoginDialog() }
-            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f) }
+            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(barH), 1f) }
         val phone = keyButton("授权页登录", BtnStyle.SECONDARY) { showAuthPageDialog() }
-            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f).apply { leftMargin = dp(6) } }
+            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(barH), 1f).apply { leftMargin = dp(6) } }
         val ref = keyButton("刷新", BtnStyle.SECONDARY) { refreshStatesAsync(force = true) }
-            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(BTN_H), 1f).apply { leftMargin = dp(6) } }
+            .apply { layoutParams = LinearLayout.LayoutParams(0, dp(barH), 1f).apply { leftMargin = dp(6) } }
         bar.addView(add)
         bar.addView(phone)
         bar.addView(ref)
@@ -1169,7 +1172,7 @@ class MainActivity : Activity() {
 
         if (accounts.isEmpty()) {
             val empty = cardView()
-            empty.addView(bodyText("还没有账号。点「扫码添加」或「授权页登录」，或在「设置 → 导入数据」里导入。", 13f, pal.sub))
+            empty.addView(bodyText("还没有账号。点「扫码添加」或「授权页登录」，或在「设置 → 导入数据」里导入。", fsz(13f, 14f), pal.sub))
             accountContainer.addView(empty)
             return
         }
@@ -1225,7 +1228,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(TextView(this).apply {
-            text = account.alias; textSize = if (compact) 16.5f else 17f; useFont(true)
+            text = account.alias; textSize = if (compact) 18f else 17f; useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
             isSingleLine = true
@@ -1252,9 +1255,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(7) }
         }
-        pill.addView(dotView(5, statusColor))
+        pill.addView(dotView(if (compact) 6 else 5, statusColor))
         pill.addView(TextView(this).apply {
-            text = statusLabel; textSize = 10.5f; useFont(true); setTextColor(statusColor)
+            text = statusLabel; textSize = fsz(10.5f, 11.5f); useFont(true); setTextColor(statusColor)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(4) }
         })
@@ -1267,7 +1270,7 @@ class MainActivity : Activity() {
         card.addView(head)
         card.addView(TextView(this).apply {
             text = "${account.platform} · ${maskUid(account.id)}"
-            textSize = 11f; setTextColor(pal.faint); includeFontPadding = false
+            textSize = fsz(11f, 12f); setTextColor(pal.faint); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(if (compact) 2 else 3) }
         })
         // 停用开关内容行仅 21dp 高，用 TouchDelegate 把纵向点击热区扩到 44dp
@@ -1282,22 +1285,22 @@ class MainActivity : Activity() {
         if (reason.isNotBlank()) {
             card.addView(TextView(this).apply {
                 text = (if (live.abnormal) "异常原因：" else "状态拉取异常：") + reason
-                textSize = 11f; setTextColor(pal.red); includeFontPadding = false
+                textSize = fsz(11f, 12f); setTextColor(pal.red); includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) }
             })
         }
 
-        // 有效积分主视觉（手机 32sp / 平板双列 30sp，图内不加「积分」单位）
+        // 有效积分主视觉（手机 32sp / 平板双列 34sp，图内不加「积分」单位）
         val bal = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (compact) 8 else 11) }
         }
         bal.addView(TextView(this).apply {
-            text = "有效积分"; textSize = 11.5f; setTextColor(pal.sub); includeFontPadding = false
+            text = "有效积分"; textSize = fsz(11.5f, 12.5f); setTextColor(pal.sub); includeFontPadding = false
         })
         bal.addView(TextView(this).apply {
             text = if (live.validCredits >= 0.0) fmtNum(live.validCredits) else "—"
-            textSize = if (compact) 30f else 32f; useFont(true); setTextColor(pal.num); includeFontPadding = false
+            textSize = if (compact) 34f else 32f; useFont(true); setTextColor(pal.num); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
         })
         if (live.nearestExpireAt > 0L) {
@@ -1310,7 +1313,7 @@ class MainActivity : Activity() {
             if (urgent) expRow.addView(dotView(5, pal.red))
             expRow.addView(TextView(this).apply {
                 text = "最近到期 ${fmtDate(live.nearestExpireAt)} · ${remainText(live.nearestExpireAt)}"
-                textSize = 11.5f
+                textSize = fsz(11.5f, 12.5f)
                 setTextColor(if (urgent) pal.red else pal.sub)
                 useFont(urgent)
                 includeFontPadding = false
@@ -1349,10 +1352,10 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (idx > 0) leftMargin = dp(10) }
                 addView(TextView(this@MainActivity).apply {
-                    text = label; textSize = 10.5f; setTextColor(pal.faint); includeFontPadding = false
+                    text = label; textSize = fsz(10.5f, 11.5f); setTextColor(pal.faint); includeFontPadding = false
                 })
                 addView(TextView(this@MainActivity).apply {
-                    text = value; textSize = if (compact) 13.5f else 14f; useFont(true); setTextColor(pal.text)
+                    text = value; textSize = if (compact) 15f else 14f; useFont(true); setTextColor(pal.text)
                     includeFontPadding = false
                     layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(if (compact) 1 else 2) }
                 })
@@ -1403,7 +1406,7 @@ class MainActivity : Activity() {
 
     private fun textLink(text: String, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit): TextView = TextView(this).apply {
         this.text = text
-        textSize = if (compact) 11.5f else 12.5f
+        textSize = 12.5f
         setTextColor(if (danger) pal.red else pal.sub)
         gravity = Gravity.CENTER
         includeFontPadding = false
@@ -1423,7 +1426,7 @@ class MainActivity : Activity() {
         if (stretch) (head.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = dp(4)
         card.addView(head)
         if (slices.isEmpty()) {
-            card.addView(bodyText(if (live.validCredits < 0.0) "尚未拉取到积分数据" else "接口未提供分档明细", 11f, pal.faint))
+            card.addView(bodyText(if (live.validCredits < 0.0) "尚未拉取到积分数据" else "接口未提供分档明细", fsz(11f, 12f), pal.faint))
             return card
         }
         slices.forEachIndexed { idx, slice ->
@@ -1459,7 +1462,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(TextView(this).apply {
-            text = sliceLabel(slice); textSize = 12.5f; useFont(true); setTextColor(pal.text)
+            text = sliceLabel(slice); textSize = fsz(12.5f, 13.5f); useFont(true); setTextColor(pal.text)
             includeFontPadding = false
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1467,7 +1470,7 @@ class MainActivity : Activity() {
         })
         head.addView(TextView(this).apply {
             text = fmtNum(slice.remain) + " / " + fmtNum(slice.total)
-            textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
+            textSize = fsz(12f, 13f); setTextColor(pal.sub); includeFontPadding = false
         })
         row.addView(head)
 
@@ -1499,7 +1502,7 @@ class MainActivity : Activity() {
         }
         if (slice.used > 0.0) {
             meta.addView(TextView(this).apply {
-                text = "已用 ${fmtNum(slice.used)}"; textSize = 10.5f; setTextColor(pal.faint); includeFontPadding = false
+                text = "已用 ${fmtNum(slice.used)}"; textSize = fsz(10.5f, 11.5f); setTextColor(pal.faint); includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             })
         } else {
@@ -1509,7 +1512,7 @@ class MainActivity : Activity() {
             val expColor = if (daysLeft(slice.expireAt) <= 7) pal.red else pal.amber
             meta.addView(TextView(this).apply {
                 text = "${fmtDate(slice.expireAt)} 到期 · ${remainText(slice.expireAt)}"
-                textSize = 10.5f; setTextColor(expColor); includeFontPadding = false
+                textSize = fsz(10.5f, 11.5f); setTextColor(expColor); includeFontPadding = false
                 gravity = Gravity.END
             })
         }
@@ -1547,7 +1550,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         row.addView(TextView(this).apply {
-            text = "猫猫旅行"; textSize = 13.5f; useFont(true); setTextColor(pal.text)
+            text = "猫猫旅行"; textSize = fsz(13.5f, 14.5f); useFont(true); setTextColor(pal.text)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         })
@@ -1558,7 +1561,7 @@ class MainActivity : Activity() {
         }
         state.addView(dotView(6, color))
         state.addView(TextView(this).apply {
-            text = label; textSize = 12f; useFont(true); setTextColor(color)
+            text = label; textSize = fsz(12f, 13f); useFont(true); setTextColor(color)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(5) }
         })
@@ -1588,7 +1591,7 @@ class MainActivity : Activity() {
         }
         row.addView(TextView(this).apply {
             text = "停用"
-            textSize = 11.5f
+            textSize = fsz(11.5f, 12.5f)
             useFont(true)
             setTextColor(if (account.disabled) pal.red else pal.sub)
             includeFontPadding = false
@@ -1636,19 +1639,19 @@ class MainActivity : Activity() {
 
     // ==================== 设置页 ====================
 
-    /** 分段控件：40dp 底槽 + 选中亮底 9dp 圆角加粗（外观四段 / 屏幕方向三段共用）。 */
+    /** 分段控件：手机 40dp / 平板 42dp 底槽 + 选中亮底 9dp 圆角加粗（外观四段 / 屏幕方向三段共用）。 */
     private fun segmentedControl(options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit): View {
         val seg = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             background = rounded(pal.segTrack, 12)
             setPadding(dp(3), dp(3), dp(3), dp(3))
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(40))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 42 else 40))
         }
         options.forEachIndexed { i, (value, label) ->
             val on = value == selected
             seg.addView(TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = fsz(12f, 13f)
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 isSingleLine = true
@@ -1693,7 +1696,7 @@ class MainActivity : Activity() {
             ),
             curMode
         ) { setThemeMode(it) })
-        look.addView(bodyText(Theme.modeNote(this), 11f, pal.faint).apply {
+        look.addView(bodyText(Theme.modeNote(this), fsz(11f, 12f), pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
         })
 
@@ -1709,7 +1712,7 @@ class MainActivity : Activity() {
             ),
             curOrient
         ) { setScreenMode(it) })
-        orient.addView(bodyText(ScreenOrientation.note(this, curOrient), 11f, pal.faint).apply {
+        orient.addView(bodyText(ScreenOrientation.note(this, curOrient), fsz(11f, 12f), pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
         })
 
@@ -1725,14 +1728,14 @@ class MainActivity : Activity() {
             ),
             curFont
         ) { setFontMode(it) })
-        font.addView(bodyText(Fonts.note(this, curFont), 11f, pal.faint).apply {
+        font.addView(bodyText(Fonts.note(this, curFont), fsz(11f, 12f), pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
         })
 
         // 数据：四动作列表行（每行 44dp、左文案右箭头、发丝线分隔；清空日志整行红）
         val data = if (twoPane) spaceCard() else cardView()
         data.addView(settingHead("数据", "本机加密存储"))
-        data.addView(bodyText("账号与令牌用本机密钥加密存储，不上传。导入 / 导出请妥善保管凭据。", 11.5f, pal.sub))
+        data.addView(bodyText("账号与令牌用本机密钥加密存储，不上传。导入 / 导出请妥善保管凭据。", fsz(11.5f, 12.5f), pal.sub))
         val rows: List<Triple<String, Boolean, () -> Unit>> = listOf(
             Triple("导出数据", false) { exportBackup() },
             Triple("导入本应用备份", false) { importBackup() },
@@ -1751,11 +1754,11 @@ class MainActivity : Activity() {
             list.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(44))
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 46 else 44))
                 isClickable = true
                 setOnClickListener { action() }
                 addView(TextView(this@MainActivity).apply {
-                    text = label; textSize = 13f
+                    text = label; textSize = fsz(13f, 14f)
                     setTextColor(if (danger) pal.red else pal.text)
                     includeFontPadding = false
                     layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
@@ -1775,8 +1778,8 @@ class MainActivity : Activity() {
         // 批量风控：仅说明（按键与状态行已移除，批量入口只保留在总览页「快捷操作」）
         val risk = if (twoPane) spaceCard() else cardView()
         risk.addView(settingHead("批量风控", "串行 · 间隔 3–8 秒"))
-        risk.addView(bodyText("一键批量严格串行，相邻账号随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。", 11.5f, pal.sub))
-        risk.addView(bodyText("不并发、不定时轮询、不修改客户端指纹。", 11.5f, pal.faint).apply {
+        risk.addView(bodyText("一键批量严格串行，相邻账号随机等待 3~8 秒，自动跳过今日已完成项，任一账号失败立即停止。", fsz(11.5f, 12.5f), pal.sub))
+        risk.addView(bodyText("不并发、不定时轮询、不修改客户端指纹。", fsz(11.5f, 12.5f), pal.faint).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) }
         })
 
@@ -1784,12 +1787,12 @@ class MainActivity : Activity() {
         val about = if (twoPane) spaceCard() else cardView()
         about.addView(settingHead("关于", versionNameLabel()))
         about.addView(TextView(this).apply {
-            text = "账号管理中枢"; textSize = 13f; useFont(true); setTextColor(pal.text)
+            text = "账号管理中枢"; textSize = fsz(13f, 14f); useFont(true); setTextColor(pal.text)
             includeFontPadding = false
         })
         about.addView(bodyText(
             "非官方个人工具，仅用于在本机管理你自己的账号。所调用的登录 / 状态 / 签到 / 派遣接口为第三方公开模块使用的非公开端点，随时可能变更。请自行评估合规性，风险自负。",
-            11f, pal.faint
+            fsz(11f, 12f), pal.faint
         ).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(5) } })
 
         if (twoPane) {

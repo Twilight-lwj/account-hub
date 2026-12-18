@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.5**（versionCode 18） |
+| 版本 | **v1.2.6**（versionCode 19） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.5](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.5)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.6](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.6)）。
 
 ## 快速开始
 
@@ -41,9 +41,10 @@
 - **手势条适配**：edge-to-edge，Dock 栏与页面按 inset 避让。
 
 ### 平板端（侧边栏 + 两列）
-- **形态**：窗口 ≥600dp 时底部 Dock 改为左侧 84dp 侧边栏（选中主色淡底 + 主色图文）；≥840dp 三页两列并列、左右等高；<600dp 手机保持底部 Dock 单列。
+- **形态**：窗口 ≥600dp 时底部 Dock 改为左侧 84dp 侧边栏（底色与页面一致 `bg`、无分割线，选中主色淡底 + 主色图文）；≥840dp 三页两列并列、左右等高；<600dp 手机保持底部 Dock 单列。
+- **字号与按键**（仅 ≥840dp 双列）：全站字号整体放大（顶栏 18 / 卡片标题 16 / 主数字 34 / 账号名 18 / 正文 12~14.5sp）；所有矩形操作键统一 高 38dp · 圆角 10dp · 13.5sp，账号切换键高 38dp · 13.5sp（圆角仍 12dp）。
 - **总览**：左「账号总览 + 快捷操作」｜右「积分到期提醒」（到期行等分卡高、四键贴底）。
-- **账号**：左「账号概览（紧凑按键 36dp / 圆角 10dp / 留白收紧）」｜右「积分分档（拉高均分）+ 猫猫旅行（贴底）」。
+- **账号**：左「账号概览（紧凑：留白收紧 + 统一按键）」｜右「积分分档（拉高均分）+ 猫猫旅行（贴底）」。
 - **设置**：左「外观 / 屏幕方向 / 字体」｜右「数据 / 批量风控 / 关于」，两列等高、卡片内子项均布。
 
 ### 设置
@@ -114,7 +115,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.5）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.6）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范
