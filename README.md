@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.10**（versionCode 23） |
+| 版本 | **v1.2.11**（versionCode 24） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.10](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.10)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.11](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.11)）。
 
 ## 快速开始
 
@@ -123,7 +123,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.10）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.11）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范
