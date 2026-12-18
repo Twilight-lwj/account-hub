@@ -32,14 +32,14 @@
                 android:maxLines="1"
                 android:text="账户总览"
                 android:textColor="@color/widget_text"
-                android:textSize="12.5sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/w_meta"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="4dp"
+                android:layout_marginLeft="3dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-rounded"
@@ -48,7 +48,7 @@
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_faint"
-                android:textSize="8sp" />
+                android:textSize="7.5sp" />
         </LinearLayout>
 
         <TextView
@@ -237,13 +237,13 @@
     <ImageView
         android:layout_width="1dp"
         android:layout_height="match_parent"
-        android:layout_marginLeft="8dp"
-        android:layout_marginRight="8dp"
+        android:layout_marginLeft="7dp"
+        android:layout_marginRight="7dp"
         android:background="@color/widget_hair" />
 
-    <!-- 右栏：最近到期（固定 100dp，最多 1 条） -->
+    <!-- 右栏：最近到期（固定 92dp，最多 1 条） -->
     <LinearLayout
-        android:layout_width="100dp"
+        android:layout_width="92dp"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
