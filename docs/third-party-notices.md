@@ -35,3 +35,12 @@ SOFTWARE.
 ---
 
 上游 `checkinhub` 的部分任务流程另参考了 gdemoni/workbuddy-Auto、LuoSue/TiebaSignIn-1、yu-echo/bilibili-medal-optimized、NeteaseCloudMusicApiEnhanced/NCMAutoDaily 等项目；本仓库未使用贴吧 / B站 / 网易云相关代码，故不受其许可影响。
+
+---
+
+## 字体
+
+「字体 → 墨账字体」内置 Nunito 字体的拉丁 / 数字子集（`app/src/main/assets/fonts/Nunito-Regular.ttf`、`Nunito-Bold.ttf`），由可变字体实例化出 400 / 700 两档静态字重；中文由系统圆体（`sans-serif-rounded`）回退。
+
+- 版权：Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- 许可：SIL Open Font License, Version 1.1（https://scripts.sil.org/OFL），许可全文见 font 元数据 `name` 表及上述地址；可自由使用、修改与再分发，不得单独出售字体文件。

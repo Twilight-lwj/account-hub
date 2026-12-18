@@ -120,6 +120,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 应用字体偏好（系统 / 内置 / 墨账）：未显式设字族的文本跟随主题默认字族
+        setTheme(Fonts.themeRes(this))
         installCrashHandler()
         // 应用屏幕方向偏好（跟随系统 / 竖屏 / 横屏），重建后自动恢复
         ScreenOrientation.apply(this)
@@ -337,7 +339,7 @@ class MainActivity : Activity() {
         row.addView(TextView(this).apply {
             text = "账号管理中枢"
             textSize = 16f
-            setTypeface(null, Typeface.BOLD)
+            useFont(true)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
             includeFontPadding = false
@@ -400,7 +402,7 @@ class MainActivity : Activity() {
         val color = if (active) pal.dockActive else pal.dockInactive
         item.icon.setColorFilter(color)
         item.label.setTextColor(color)
-        item.label.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+        item.label.useFont(active)
     }
 
     private fun showPage(index: Int) {
@@ -500,7 +502,7 @@ class MainActivity : Activity() {
         row.addView(TextView(this).apply {
             this.text = text
             textSize = 14.5f
-            setTypeface(null, Typeface.BOLD)
+            useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
@@ -508,6 +510,7 @@ class MainActivity : Activity() {
         if (meta.isNotBlank()) row.addView(TextView(this).apply {
             this.text = meta
             textSize = 11f
+            useFont(false)
             setTextColor(pal.faint)
             includeFontPadding = false
             gravity = Gravity.END
@@ -515,10 +518,16 @@ class MainActivity : Activity() {
         return row
     }
 
+    /** 按当前「字体」偏好设置字族（系统 / 内置圆体 / 墨账 Nunito+圆体回退）。 */
+    private fun TextView.useFont(bold: Boolean) {
+        setTypeface(Fonts.typeface(this@MainActivity, bold))
+    }
+
     private fun bodyText(text: String, size: Float = 12.5f, color: Int = pal.sub): TextView = TextView(this).apply {
         this.text = text
         textSize = size
         setTextColor(color)
+        useFont(false)
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
     }
 
@@ -535,7 +544,7 @@ class MainActivity : Activity() {
             text = label
             setTextColor(pal.text)
             background = glassChip(BTN_R)
-            if (primary) setTypeface(null, Typeface.BOLD)
+            if (primary) useFont(true)
             setOnClickListener { onClick() }
         }
 
@@ -550,19 +559,19 @@ class MainActivity : Activity() {
             when (style) {
                 BtnStyle.PRIMARY -> {
                     setTextColor(pal.btnSoftInk)
-                    setTypeface(null, Typeface.BOLD)
+                    useFont(true)
                     background = rounded(pal.btnSoft, BTN_R, dp(1).coerceAtLeast(1), pal.btnSoftLine)
                     isEnabled = true
                 }
                 BtnStyle.SECONDARY -> {
                     setTextColor(pal.text)
-                    setTypeface(null, Typeface.NORMAL)
+                    useFont(false)
                     background = rounded(pal.btnBg, BTN_R, dp(1).coerceAtLeast(1), pal.btnLine)
                     isEnabled = true
                 }
                 BtnStyle.DISABLED -> {
                     setTextColor(pal.btnOffInk)
-                    setTypeface(null, Typeface.NORMAL)
+                    useFont(false)
                     background = rounded(pal.btnOffBg, BTN_R)
                     isEnabled = false
                 }
@@ -585,7 +594,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(36)).apply { rightMargin = dp(6) }
             if (selected) {
                 setTextColor(pal.btnSoftInk)
-                setTypeface(null, Typeface.BOLD)
+                useFont(true)
                 background = rounded(pal.btnSoft, BTN_R, dp(1).coerceAtLeast(1), pal.btnSoftLine)
                 val dot = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -663,7 +672,7 @@ class MainActivity : Activity() {
             text = "有效积分"; textSize = 11.5f; setTextColor(pal.sub); includeFontPadding = false
         })
         creditsBox.addView(TextView(this).apply {
-            text = fmtNum(validSum); textSize = 30f; setTypeface(null, Typeface.BOLD)
+            text = fmtNum(validSum); textSize = 30f; useFont(true)
             setTextColor(pal.text); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
         })
@@ -688,13 +697,13 @@ class MainActivity : Activity() {
             text = "总积分："; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
         })
         leftFoot.addView(TextView(this).apply {
-            text = fmtNum(totalAll); textSize = 12f; setTypeface(null, Typeface.BOLD)
+            text = fmtNum(totalAll); textSize = 12f; useFont(true)
             setTextColor(pal.text); includeFontPadding = false
         })
         bottom.addView(leftFoot)
         bottom.addView(TextView(this).apply {
             text = "有效占比：${String.format(Locale.getDefault(), "%.1f", ratio)}%"
-            textSize = 12f; setTextColor(pal.green); setTypeface(null, Typeface.BOLD); includeFontPadding = false
+            textSize = 12f; setTextColor(pal.green); useFont(true); includeFontPadding = false
         })
         creditsBox.addView(bottom)
         card.addView(creditsBox)
@@ -712,7 +721,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(5) }
         })
         addView(TextView(this@MainActivity).apply {
-            text = value.toString(); textSize = 12f; setTypeface(null, Typeface.BOLD)
+            text = value.toString(); textSize = 12f; useFont(true)
             setTextColor(pal.text); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(3) }
         })
@@ -873,7 +882,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             }
             left.addView(TextView(this).apply {
-                text = acc.alias; textSize = 13f; setTextColor(pal.text); setTypeface(null, Typeface.BOLD)
+                text = acc.alias; textSize = 13f; setTextColor(pal.text); useFont(true)
                 includeFontPadding = false
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -886,7 +895,7 @@ class MainActivity : Activity() {
             })
             row.addView(left)
             row.addView(TextView(this).apply {
-                text = fmtNum(soon); textSize = 15f; setTypeface(null, Typeface.BOLD)
+                text = fmtNum(soon); textSize = 15f; useFont(true)
                 setTextColor(color)
                 includeFontPadding = false
                 gravity = Gravity.END
@@ -959,19 +968,21 @@ class MainActivity : Activity() {
     private fun accountOverviewCard(account: AccountProfile, live: LiveState): View {
         val card = cardView()
 
-        // 头行：账号名 + 状态 pill + 停用开关放在同一横行内垂直居中（行高由 21dp 轨道决定），
-        // 三者中心线一致，「正常 / 异常 / 已停用」与「停用」严格同一水平线；「平台 · UID」另起一行。
+        // 头行：账号名 → 状态 pill（紧跟名称后方）→ 弹性留白 → 停用开关（靠右），同一横行垂直居中，
+        // 「正常 / 异常 / 已停用」与「停用」共享中心线，严格平行对齐；「平台 · UID」另起一行。
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(TextView(this).apply {
-            text = account.alias; textSize = 17f; setTypeface(null, Typeface.BOLD)
+            text = account.alias; textSize = 17f; useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+            // 超长账号名省略，给右侧状态 pill 与停用开关留出固定空间
+            maxWidth = (resources.displayMetrics.widthPixels - dp(200)).coerceAtLeast(dp(96))
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         })
         // 状态口径：停用（手动）优先，其次异常（风控/有效性检测），其余正常
         val statusLabel: String
@@ -988,11 +999,14 @@ class MainActivity : Activity() {
         }
         pill.addView(dotView(5, statusColor))
         pill.addView(TextView(this).apply {
-            text = statusLabel; textSize = 10.5f; setTypeface(null, Typeface.BOLD); setTextColor(statusColor)
+            text = statusLabel; textSize = 10.5f; useFont(true); setTextColor(statusColor)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(4) }
         })
         head.addView(pill)
+        head.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        })
         val switchView = disableSwitch(account)
         head.addView(switchView)
         card.addView(head)
@@ -1028,7 +1042,7 @@ class MainActivity : Activity() {
         })
         bal.addView(TextView(this).apply {
             text = if (live.validCredits >= 0.0) fmtNum(live.validCredits) else "—"
-            textSize = 32f; setTypeface(null, Typeface.BOLD); setTextColor(pal.num); includeFontPadding = false
+            textSize = 32f; useFont(true); setTextColor(pal.num); includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
         })
         if (live.nearestExpireAt > 0L) {
@@ -1043,7 +1057,7 @@ class MainActivity : Activity() {
                 text = "最近到期 ${fmtDate(live.nearestExpireAt)} · ${remainText(live.nearestExpireAt)}"
                 textSize = 11.5f
                 setTextColor(if (urgent) pal.red else pal.sub)
-                setTypeface(null, if (urgent) Typeface.BOLD else Typeface.NORMAL)
+                useFont(urgent)
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
                     if (urgent) leftMargin = dp(5)
@@ -1083,7 +1097,7 @@ class MainActivity : Activity() {
                     text = label; textSize = 10.5f; setTextColor(pal.faint); includeFontPadding = false
                 })
                 addView(TextView(this@MainActivity).apply {
-                    text = value; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+                    text = value; textSize = 14f; useFont(true); setTextColor(pal.text)
                     includeFontPadding = false
                     layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(2) }
                 })
@@ -1178,7 +1192,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(TextView(this).apply {
-            text = sliceLabel(slice); textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            text = sliceLabel(slice); textSize = 12.5f; useFont(true); setTextColor(pal.text)
             includeFontPadding = false
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1258,7 +1272,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         row.addView(TextView(this).apply {
-            text = "猫猫旅行"; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            text = "猫猫旅行"; textSize = 13.5f; useFont(true); setTextColor(pal.text)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         })
@@ -1269,7 +1283,7 @@ class MainActivity : Activity() {
         }
         state.addView(dotView(6, color))
         state.addView(TextView(this).apply {
-            text = label; textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(color)
+            text = label; textSize = 12f; useFont(true); setTextColor(color)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(5) }
         })
@@ -1300,7 +1314,7 @@ class MainActivity : Activity() {
         row.addView(TextView(this).apply {
             text = "停用"
             textSize = 11.5f
-            setTypeface(null, Typeface.BOLD)
+            useFont(true)
             setTextColor(if (account.disabled) pal.red else pal.sub)
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { rightMargin = dp(7) }
@@ -1363,7 +1377,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 isSingleLine = true
-                setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+                useFont(on)
                 setTextColor(if (on) pal.text else pal.sub)
                 if (on) background = rounded(pal.segOn, 9)
                 layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (i > 0) leftMargin = dp(2) }
@@ -1418,6 +1432,23 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
         })
         settingsContainer.addView(orient)
+
+        // 字体：位于屏幕方向下方，三档方案与「信息管理中枢」一致（系统字体 / 内置字体 / 墨账字体）
+        val font = cardView()
+        val curFont = Fonts.mode(this)
+        font.addView(sectionTitle("字体", "当前 · ${Fonts.label(curFont)}"))
+        font.addView(segmentedControl(
+            listOf(
+                Fonts.MODE_SYSTEM to "系统字体",
+                Fonts.MODE_BUILTIN to "内置字体",
+                Fonts.MODE_INK to "墨账字体"
+            ),
+            curFont
+        ) { setFontMode(it) })
+        font.addView(bodyText(Fonts.note(this, curFont), 11f, pal.faint).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
+        })
+        settingsContainer.addView(font)
 
         // 数据：四动作列表行（每行 44dp、左文案右箭头、发丝线分隔；清空日志整行红）
         val data = cardView()
@@ -1476,7 +1507,7 @@ class MainActivity : Activity() {
         val about = cardView()
         about.addView(sectionTitle("关于", versionNameLabel()))
         about.addView(TextView(this).apply {
-            text = "账号管理中枢"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            text = "账号管理中枢"; textSize = 13f; useFont(true); setTextColor(pal.text)
             includeFontPadding = false
         })
         about.addView(bodyText(
@@ -1501,6 +1532,11 @@ class MainActivity : Activity() {
     private fun setScreenMode(newMode: Int) {
         ScreenOrientation.setMode(this, newMode)
         refreshSettings()
+    }
+
+    private fun setFontMode(newMode: Int) {
+        Fonts.setMode(this, newMode)
+        recreate()
     }
 
     // ==================== 批量操作 ====================
@@ -1842,7 +1878,7 @@ class MainActivity : Activity() {
         }
         rootL.addView(TextView(this).apply {
             text = "导出数据"
-            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            textSize = 17f; useFont(true); setTextColor(pal.text)
         })
         rootL.addView(TextView(this).apply {
             text = "明文 JSON 含登录凭据（accessToken / refreshToken），供 checkinhub 自动化与跨设备导入；" +
@@ -2310,7 +2346,7 @@ class MainActivity : Activity() {
             setBackgroundColor(pal.card)
         }
         bar.addView(TextView(this).apply {
-            text = "授权页登录"; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            text = "授权页登录"; textSize = 16f; useFont(true); setTextColor(pal.text)
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
         })
         val btnBrowser = TextView(this).apply {
@@ -2480,7 +2516,7 @@ class MainActivity : Activity() {
         }
         rootL.addView(TextView(this).apply {
             text = "添加 WorkBuddy 账号"
-            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(pal.text)
+            textSize = 17f; useFont(true); setTextColor(pal.text)
         })
         val tvStep = TextView(this).apply {
             text = "正在获取授权二维码…"
@@ -2643,7 +2679,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 holder.removeAllViews()
                 holder.addView(TextView(this).apply {
-                    text = "${live.todayEarned} 积分"; textSize = 32f; setTypeface(null, Typeface.BOLD)
+                    text = "${live.todayEarned} 积分"; textSize = 32f; useFont(true)
                     setTextColor(pal.primary); gravity = Gravity.CENTER
                     layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
                 })
@@ -2819,7 +2855,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             addView(TextView(this@MainActivity).apply { text = label; textSize = 11f; setTextColor(pal.sub) })
             addView(TextView(this@MainActivity).apply {
-                text = value; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(color)
+                text = value; textSize = 18f; useFont(true); setTextColor(color)
             })
         }
         return LinearLayout(this).apply {

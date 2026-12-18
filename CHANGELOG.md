@@ -2,6 +2,19 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.2.4 - 2026-12-18
+
+**状态 pill 移至账号名后方；设置新增「字体」卡片（三档字体方案）**
+
+- **账号卡头排版**：状态 pill（正常 / 异常 / 已停用）从右侧移至**账号名正后方**（账号名 → pill → 弹性留白 → 停用开关），仍在同一横行垂直居中，与「停用」平行对齐；账号名超长时按屏宽设定 `maxWidth` 省略，不挤压 pill 与开关。
+- **设置新增「字体」卡片**（位于「屏幕方向」下方）：三档分段控件，与「信息管理中枢」同一套字体方案 —— **系统字体 / 内置字体（默认）/ 墨账字体**；标题右挂「当前 · …」，说明随模式变化；偏好存 `wbhub_font`，切换后 `recreate()` 生效。
+  - 系统字体：`sans-serif`（系统默认字族；未显式设字族的文本通过 `AppTheme.SystemFont` 主题切换）
+  - 内置字体：`sans-serif-rounded`（圆体，离线默认）
+  - 墨账字体：内置 Nunito（`assets/fonts/Nunito-Regular.ttf` / `Nunito-Bold.ttf`，400/700 静态实例）+ 圆体中文回退（API 29+ 用 `Typeface.CustomFallbackBuilder` 指定 `sans-serif-rounded`）
+- **字族统一**：新增 `Fonts.kt`；`MainActivity` 内所有显式 `setTypeface(null, …)` 改为 `useFont(bold)`，`bodyText` / `sectionTitle` 元信息显式应用字体方案；`styles.xml` 增加 `AppTheme.SystemFont`，`onCreate` 先 `setTheme(Fonts.themeRes(this))`。
+- 第三方声明补 Nunito（SIL OFL 1.1）来源与许可说明。
+- 版本 1.2.4 / versionCode 17。
+
 ## 1.2.3 - 2026-12-18
 
 **状态与停用对齐修复；设置新增「屏幕方向」卡片**

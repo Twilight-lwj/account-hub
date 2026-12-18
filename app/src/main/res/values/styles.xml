@@ -2,7 +2,12 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
-        <!-- 墨账设计包：圆体字族；Android 用系统 sans-serif-rounded（Nunito 的等效替身，离线可用） -->
+        <!-- 墨账设计包：默认内置字体 = 圆体字族（sans-serif-rounded，离线可用） -->
         <item name="android:fontFamily">sans-serif-rounded</item>
+    </style>
+    <!-- 字体偏好 = 系统字体：未显式设字族的文本跟随系统默认字族 -->
+    <style name="AppTheme.SystemFont" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 </resources>
