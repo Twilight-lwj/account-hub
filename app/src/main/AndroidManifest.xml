@@ -22,7 +22,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 桌面小组件「账户总览」四个尺寸（5×2 / 4×2 / 3×2 / 2×2，v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2）：标准 AppWidget，无 OPPO 私有依赖 -->
+        <!-- 桌面小组件「账户总览」三个尺寸（5×2 / 4×2 / 3×2，v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；v1.2.13 移除 2×2）：标准 AppWidget，无 OPPO 私有依赖 -->
         <receiver
             android:name=".Widget5x2Provider"
             android:exported="false"
@@ -55,17 +55,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/account_widget_3x2_info" />
-        </receiver>
-        <receiver
-            android:name=".Widget2x2Provider"
-            android:exported="false"
-            android:label="@string/widget_2x2_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/account_widget_2x2_info" />
         </receiver>
     </application>
 

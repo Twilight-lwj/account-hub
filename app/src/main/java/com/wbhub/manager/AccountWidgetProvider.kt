@@ -16,12 +16,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * 桌面小组件「账户总览」四个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；
- * v1.2.12 起 5×2 / 4×2 / 3×2 左右两栏 1:1 均分，右侧最近到期最多 3 条并套 2×2 同款圆角高亮框）：
- *   5×2 超宽版：左栏 标题 / 有效积分 / 占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 条高亮框
- *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小）
- *   3×2 中宽版：同 4×2（左栏字号按 3 格宽收窄）；右栏 最近到期最多 3 条高亮框
- *   2×2 紧凑：标题 / 有效积分 / 状态行 / 底部最近到期 1 条提示块
+ * 桌面小组件「账户总览」三个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；v1.2.13 移除 2×2）：
+ *   5×2 超宽版：左栏 标题 / 有效积分 / 居中占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 条高亮框
+ *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小；v1.2.12 实机「刚刚好」，v1.2.13 不变）
+ *   3×2 中宽版：左栏字号按 3 格宽收窄，v1.2.13 放大有效积分 / 有效占比 / 进度条居中；右栏最近到期 3 条高亮框放大
  *
  * 纯展示（RemoteViews），整块点击 → PendingIntent 打开 App 并定位「总览」页；
  * 不发网络请求，只读 WidgetData 本地快照；深浅色跟随系统（values / values-night 资源）。
@@ -53,16 +51,6 @@ class Widget5x2Provider : AppWidgetProvider() {
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
         WidgetRenderer.render5x2(context.applicationContext, appWidgetManager, intArrayOf(appWidgetId))
-    }
-}
-
-class Widget2x2Provider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WidgetRenderer.render2x2(context.applicationContext, appWidgetManager, appWidgetIds)
-    }
-
-    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
-        WidgetRenderer.render2x2(context.applicationContext, appWidgetManager, intArrayOf(appWidgetId))
     }
 }
 
@@ -273,73 +261,6 @@ object WidgetRenderer {
         )
 
         bindExpiryPanel(views, context, expiries, now, hasAccounts, hasState)
-
-        views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
-        return views
-    }
-
-    // ==================== 2×2 紧凑 ====================
-
-    fun render2x2(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-        if (ids.isEmpty()) return
-        val data = WidgetData.read(context) ?: JSONObject()
-        val views = build2x2(context, data)
-        ids.forEach { id -> mgr.updateAppWidget(id, views) }
-    }
-
-    private fun build2x2(context: Context, data: JSONObject): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_2x2)
-        val now = System.currentTimeMillis()
-
-        val hasAccounts = data.optBoolean("hasAccounts", false)
-        val hasState = data.optBoolean("hasState", false)
-        val validSum = data.optDouble("validSum", 0.0)
-        val usable = data.optInt("usable", 0)
-        val abnormal = data.optInt("abnormal", 0)
-        val disabled = data.optInt("disabled", 0)
-        val expiries = expiriesWithinWindow(data.optJSONArray("expiries"), now)
-
-        views.setTextViewText(R.id.w2_title, "账户总览")
-        views.setTextViewText(R.id.w2_valid, if (hasAccounts && hasState) fmtNum(validSum) else "—")
-        views.setTextViewText(R.id.w2_usable, usable.toString())
-        views.setTextViewText(R.id.w2_abnormal, abnormal.toString())
-        views.setTextViewText(R.id.w2_disabled, disabled.toString())
-
-        if (!hasAccounts) {
-            // 空态：还没有账号（点按添加）
-            views.setTextViewText(R.id.w2_lbl, "还没有账号")
-            views.setViewVisibility(R.id.w2_strow, android.view.View.GONE)
-            views.setInt(R.id.w2_expbox, "setBackgroundResource", R.drawable.widget_expbox_green)
-            views.setInt(R.id.w2_ebar, "setBackgroundResource", R.drawable.widget_ebar_green)
-            views.setTextViewText(R.id.w2_elbl, "点按此组件")
-            views.setTextViewText(R.id.w2_eval, "打开 App 添加账号")
-            views.setTextColor(R.id.w2_eval, context.getColor(R.color.widget_green))
-        } else {
-            views.setTextViewText(R.id.w2_lbl, if (hasState) "有效积分" else "尚未拉取积分")
-            views.setViewVisibility(R.id.w2_strow, android.view.View.VISIBLE)
-            if (expiries.isNotEmpty()) {
-                val first = expiries[0]
-                val expireAt = first.optLong("expireAt", 0L)
-                val urgent = isUrgent(expireAt, now)
-                views.setInt(R.id.w2_expbox, "setBackgroundResource", R.drawable.widget_expbox_amber)
-                views.setInt(R.id.w2_ebar, "setBackgroundResource", if (urgent) R.drawable.widget_ebar_red else R.drawable.widget_ebar_amber)
-                views.setTextViewText(R.id.w2_elbl, "最近到期 · ${remainLabel(expireAt, now)}")
-                views.setTextViewText(R.id.w2_eval, "${first.optString("alias", "—")} · ${fmtNum(first.optDouble("amount", 0.0))}")
-                views.setTextColor(R.id.w2_eval, context.getColor(if (urgent) R.color.widget_red else R.color.widget_amber))
-            } else if (hasState) {
-                views.setInt(R.id.w2_expbox, "setBackgroundResource", R.drawable.widget_expbox_green)
-                views.setInt(R.id.w2_ebar, "setBackgroundResource", R.drawable.widget_ebar_green)
-                views.setTextViewText(R.id.w2_elbl, "最近到期")
-                views.setTextViewText(R.id.w2_eval, "30 天内无到期")
-                views.setTextColor(R.id.w2_eval, context.getColor(R.color.widget_green))
-            } else {
-                views.setInt(R.id.w2_expbox, "setBackgroundResource", R.drawable.widget_expbox_green)
-                views.setInt(R.id.w2_ebar, "setBackgroundResource", R.drawable.widget_ebar_green)
-                views.setTextViewText(R.id.w2_elbl, "最近到期")
-                views.setTextViewText(R.id.w2_eval, "尚未拉取积分")
-                views.setTextColor(R.id.w2_eval, context.getColor(R.color.widget_sub))
-            }
-        }
 
         views.setOnClickPendingIntent(R.id.widget_root, clickIntent(context))
         return views

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件「账户总览」5×2 超宽版（v1.2.12：左右均分 + 右侧 3 条高亮框到期）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
+<!-- 桌面小组件「账户总览」5×2 超宽版（v1.2.13：左右均分 + 右侧 3 条高亮框放大；左栏有效积分 / 有效占比放大、进度条居中；4×2 不变）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -52,20 +52,20 @@
             android:id="@+id/w_lbl"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="5dp"
             android:fontFamily="sans-serif-rounded"
             android:includeFontPadding="false"
             android:text="有效积分"
             android:textColor="@color/widget_sub"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/w_valid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:autoSizeMaxTextSize="27sp"
-            android:autoSizeMinTextSize="16sp"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeMinTextSize="17sp"
             android:autoSizeStepGranularity="1sp"
             android:autoSizeTextType="uniform"
             android:fontFamily="sans-serif-rounded"
@@ -73,7 +73,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@color/widget_num"
-            android:textSize="27sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <ProgressBar
@@ -81,7 +81,9 @@
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
             android:layout_height="4dp"
+            android:layout_marginLeft="2dp"
             android:layout_marginTop="5dp"
+            android:layout_marginRight="2dp"
             android:max="100"
             android:maxHeight="4dp"
             android:minHeight="4dp"
@@ -92,7 +94,7 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -193,7 +195,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- 5×2 左栏更宽：标签保持 12sp 单行 -->
+            <!-- 5×2 左栏更宽：有效占比放大到 13.5sp 单行 -->
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -203,7 +205,7 @@
                 android:maxLines="1"
                 android:text="有效占比"
                 android:textColor="@color/widget_sub"
-                android:textSize="12sp" />
+                android:textSize="13.5sp" />
 
             <TextView
                 android:id="@+id/w_ratio"
@@ -214,7 +216,7 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_green"
-                android:textSize="17sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -248,7 +250,7 @@
                 android:maxLines="1"
                 android:text="最近到期"
                 android:textColor="@color/widget_text"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -262,7 +264,7 @@
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_faint"
-                android:textSize="8.5sp" />
+                android:textSize="9sp" />
         </LinearLayout>
 
         <!-- 到期项 1（高亮框：2×2 同款圆角底 + 左侧色条） -->
@@ -280,21 +282,21 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="6dp"
+                android:paddingLeft="7dp"
                 android:paddingTop="4dp"
-                android:paddingRight="6dp"
+                android:paddingRight="7dp"
                 android:paddingBottom="4dp">
 
                 <ImageView
                     android:id="@+id/w_ebar1"
                     android:layout_width="4dp"
-                    android:layout_height="22dp"
+                    android:layout_height="23dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -308,7 +310,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="10.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -322,20 +324,20 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8sp" />
+                        android:textSize="8.5sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/w_eamt1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="12.5sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -354,21 +356,21 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="6dp"
+                android:paddingLeft="7dp"
                 android:paddingTop="4dp"
-                android:paddingRight="6dp"
+                android:paddingRight="7dp"
                 android:paddingBottom="4dp">
 
                 <ImageView
                     android:id="@+id/w_ebar2"
                     android:layout_width="4dp"
-                    android:layout_height="22dp"
+                    android:layout_height="23dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -382,7 +384,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="10.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -396,20 +398,20 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8sp" />
+                        android:textSize="8.5sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/w_eamt2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="12.5sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -428,21 +430,21 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="6dp"
+                android:paddingLeft="7dp"
                 android:paddingTop="4dp"
-                android:paddingRight="6dp"
+                android:paddingRight="7dp"
                 android:paddingBottom="4dp">
 
                 <ImageView
                     android:id="@+id/w_ebar3"
                     android:layout_width="4dp"
-                    android:layout_height="22dp"
+                    android:layout_height="23dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -456,7 +458,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="10.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -470,20 +472,20 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8sp" />
+                        android:textSize="8.5sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/w_eamt3"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:fontFamily="sans-serif-rounded"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="12.5sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -504,21 +506,21 @@
                 android:background="@drawable/widget_expbox_green"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="6dp"
+                android:paddingLeft="7dp"
                 android:paddingTop="8dp"
-                android:paddingRight="6dp"
+                android:paddingRight="7dp"
                 android:paddingBottom="8dp">
 
                 <ImageView
                     android:layout_width="4dp"
-                    android:layout_height="20dp"
+                    android:layout_height="22dp"
                     android:background="@drawable/widget_ebar_green" />
 
                 <TextView
                     android:id="@+id/w_noexp_text"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
+                    android:layout_marginLeft="6dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-rounded"
@@ -527,7 +529,7 @@
                     android:maxLines="2"
                     android:text="30 天内无到期"
                     android:textColor="@color/widget_green"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
