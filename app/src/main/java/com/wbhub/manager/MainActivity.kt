@@ -625,7 +625,10 @@ class MainActivity : Activity() {
             statusItem("停用", disabledCount, pal.red)
         )
         stItems.forEachIndexed { i, v ->
-            if (i > 0) (v.layoutParams as LinearLayout.LayoutParams).leftMargin = dp(16)
+            val lp = (v.layoutParams as? LinearLayout.LayoutParams)
+                ?: LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+            if (i > 0) lp.leftMargin = dp(16)
+            v.layoutParams = lp
             statusRow.addView(v)
         }
         card.addView(statusRow)
@@ -681,6 +684,7 @@ class MainActivity : Activity() {
     private fun statusItem(label: String, value: Int, color: Int): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         addView(dotView(6, color))
         addView(TextView(this@MainActivity).apply {
             text = label; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false

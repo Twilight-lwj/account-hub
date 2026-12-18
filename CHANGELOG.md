@@ -2,6 +2,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.2.1 - 2026-12-18
+
+**修复启动闪退**
+
+- **闪退根因**：总览「账号总览」卡状态圆点行在把子项加入 `statusRow` 之前，就对未挂载的 `LinearLayout` 强转 `layoutParams as LinearLayout.LayoutParams` 写 `leftMargin`；`View.layoutParams` 在未 `addView` 前为 `null`，`as` 非空类型直接抛 NPE。该调用位于 `buildUi() → showPage() → refreshOverview()` 的启动主链路（不在 `safeUi` 捕获范围内），因此点开即闪退。
+- **修复**：`statusItem()` 创建时即赋 `LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)`；状态行循环改用可空转换并为缺省项补默认 `LayoutParams` 后再设 `leftMargin` 与挂载。全文件复查无其他同类未挂载强转。
+- 版本 1.2.1 / versionCode 14。
+
 ## 1.2.0 - 2026-12-18
 
 **Dock 栏改版 + 三页墨账排版重做；按键四级体系；风控检测与停用开关；总积分口径**
