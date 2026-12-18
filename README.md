@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.4**（versionCode 17） |
+| 版本 | **v1.2.5**（versionCode 18） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.4](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.4)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.5](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.5)）。
 
 ## 快速开始
 
@@ -39,6 +39,12 @@
 - **按键四级体系**：主操作（品牌淡底 + 描边）、次操作（白底 + 淡描边）、禁用（中性淡底）、文字链。
 - **四档主题**：日间 / 夜间 / 跟随系统 / 日出日落；跟随系统随系统深浅色同步，日出日落按东八区基准自动切换。
 - **手势条适配**：edge-to-edge，Dock 栏与页面按 inset 避让。
+
+### 平板端（侧边栏 + 两列）
+- **形态**：窗口 ≥600dp 时底部 Dock 改为左侧 84dp 侧边栏（选中主色淡底 + 主色图文）；≥840dp 三页两列并列、左右等高；<600dp 手机保持底部 Dock 单列。
+- **总览**：左「账号总览 + 快捷操作」｜右「积分到期提醒」（到期行等分卡高、四键贴底）。
+- **账号**：左「账号概览（紧凑按键 36dp / 圆角 10dp / 留白收紧）」｜右「积分分档（拉高均分）+ 猫猫旅行（贴底）」。
+- **设置**：左「外观 / 屏幕方向 / 字体」｜右「数据 / 批量风控 / 关于」，两列等高、卡片内子项均布。
 
 ### 设置
 - **外观**：分段控件四档主题；标题右挂当前档位。
@@ -108,7 +114,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.4）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.5）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范
