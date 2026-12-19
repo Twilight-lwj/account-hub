@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件「账户总览」5×2 超宽版（v1.3.0：左右均分；「有效积分」标签与「有效占比」一致 13.5sp、进度条与主数字间距加大到 10dp；右侧 3 条高亮框积分 16sp / 账号名 11.5sp / 到期说明 9sp、色条 4×25dp、胶囊内边距 8/3dp；4×2 不变）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
+<!-- 桌面小组件「账户总览」5×2 超宽版（v1.3.1：左右均分；「有效积分」标签 13.5sp 与「有效占比」一致、进度条与主数字间距 10dp；右侧 3 条到期卡上下撑满均分高度（v1.3.1，内边距 8/2dp、上下各留 2dp 缝、色条随卡高自适应），积分 16sp / 账号名 11.5sp / 到期说明 9sp；4×2 不变）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -278,22 +278,27 @@
             android:gravity="center_vertical"
             android:orientation="vertical">
 
+            <!-- v1.3.1：卡片上下撑满外层均分高度（上下各留 2dp 缝），不再随内容收缩 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="2dp"
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingLeft="8dp"
-                android:paddingTop="3dp"
+                android:paddingTop="2dp"
                 android:paddingRight="8dp"
-                android:paddingBottom="3dp">
+                android:paddingBottom="2dp">
 
-                <!-- v1.3.0：到期胶囊放大（色条 4×25dp、账号名 11.5sp、到期说明 9sp、积分 16sp、内边距 8/3dp） -->
+                <!-- v1.3.1：到期卡上下撑满（色条随卡高自适应、上下边距 4dp、内边距 8/2dp；账号名 11.5sp、到期说明 9sp、积分 16sp） -->
                 <ImageView
                     android:id="@+id/w_ebar1"
                     android:layout_width="4dp"
-                    android:layout_height="25dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
@@ -353,21 +358,26 @@
             android:gravity="center_vertical"
             android:orientation="vertical">
 
+            <!-- v1.3.1：卡片上下撑满外层均分高度（上下各留 2dp 缝），不再随内容收缩 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="2dp"
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingLeft="8dp"
-                android:paddingTop="3dp"
+                android:paddingTop="2dp"
                 android:paddingRight="8dp"
-                android:paddingBottom="3dp">
+                android:paddingBottom="2dp">
 
                 <ImageView
                     android:id="@+id/w_ebar2"
                     android:layout_width="4dp"
-                    android:layout_height="25dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
@@ -427,21 +437,26 @@
             android:gravity="center_vertical"
             android:orientation="vertical">
 
+            <!-- v1.3.1：卡片上下撑满外层均分高度（上下各留 2dp 缝），不再随内容收缩 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="2dp"
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingLeft="8dp"
-                android:paddingTop="3dp"
+                android:paddingTop="2dp"
                 android:paddingRight="8dp"
-                android:paddingBottom="3dp">
+                android:paddingBottom="2dp">
 
                 <ImageView
                     android:id="@+id/w_ebar3"
                     android:layout_width="4dp"
-                    android:layout_height="25dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
