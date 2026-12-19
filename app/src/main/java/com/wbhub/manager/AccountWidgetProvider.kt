@@ -17,9 +17,9 @@ import kotlin.math.roundToInt
 
 /**
  * 桌面小组件「账户总览」三个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；v1.2.13 移除 2×2）：
- *   5×2 超宽版：左栏 标题 / 有效积分 / 居中占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 条高亮框
- *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小；v1.2.12 实机「刚刚好」，v1.2.13 不变）
- *   3×2 中宽版：左栏字号按 3 格宽收窄，v1.2.13 放大有效积分 / 有效占比 / 进度条居中；右栏最近到期 3 条高亮框放大
+ *   5×2 超宽版：左栏 标题 / 有效积分（标签 13.5sp）/ 占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 条高亮框（v1.3.0 胶囊积分 16sp 放大）
+ *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小；v1.2.12 实机「刚刚好」，v1.2.13 起不变）
+ *   3×2 中宽版（v1.3.0 改上下两栏）：上半 标题 / 有效积分 + 全宽进度条 / 状态行 + 有效占比；水平发丝线；下半 最近到期 3 条全宽单行胶囊
  *
  * 纯展示（RemoteViews），整块点击 → PendingIntent 打开 App 并定位「总览」页；
  * 不发网络请求，只读 WidgetData 本地快照；深浅色跟随系统（values / values-night 资源）。
@@ -201,7 +201,7 @@ object WidgetRenderer {
         val savedAt = data.optLong("savedAt", 0L)
         val expiries = expiriesWithinWindow(data.optJSONArray("expiries"), now)
 
-        // 左栏（同 4×2，字号按 3×2 收窄）
+        // 上半（v1.3.0 上下两栏：标题 / 有效积分 / 全宽进度条 / 状态行 + 有效占比；下半最近到期 3 条全宽胶囊）
         views.setTextViewText(R.id.w_meta, if (savedAt > 0L) "更新于 ${hourMinute(savedAt)}" else "")
         views.setTextViewText(R.id.w_valid, if (hasAccounts && hasState) fmtNum(validSum) else "—")
         val percent = if (hasAccounts && hasState && totalAll > 0.0) {

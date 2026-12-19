@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件「账户总览」5×2 超宽版（v1.2.13：左右均分 + 右侧 3 条高亮框放大；左栏有效积分 / 有效占比放大、进度条居中；4×2 不变）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
+<!-- 桌面小组件「账户总览」5×2 超宽版（v1.3.0：左右均分；「有效积分」标签与「有效占比」一致 13.5sp、进度条与主数字间距加大到 10dp；右侧 3 条高亮框积分 16sp / 账号名 11.5sp / 到期说明 9sp、色条 4×25dp、胶囊内边距 8/3dp；4×2 不变）· 左：有效积分 / 占比条 / 状态行 / 有效占比 ｜ 右：最近到期最多 3 条 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -48,6 +48,7 @@
                 android:textSize="8.5sp" />
         </LinearLayout>
 
+        <!-- v1.3.0：有效积分标签放大到 13.5sp，与底部「有效占比」标签同字号 -->
         <TextView
             android:id="@+id/w_lbl"
             android:layout_width="wrap_content"
@@ -55,9 +56,10 @@
             android:layout_marginTop="5dp"
             android:fontFamily="sans-serif-rounded"
             android:includeFontPadding="false"
+            android:maxLines="1"
             android:text="有效积分"
             android:textColor="@color/widget_sub"
-            android:textSize="11sp" />
+            android:textSize="13.5sp" />
 
         <TextView
             android:id="@+id/w_valid"
@@ -82,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="4dp"
             android:layout_marginLeft="2dp"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="10dp"
             android:layout_marginRight="2dp"
             android:max="100"
             android:maxHeight="4dp"
@@ -282,15 +284,16 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="7dp"
-                android:paddingTop="4dp"
-                android:paddingRight="7dp"
-                android:paddingBottom="4dp">
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp">
 
+                <!-- v1.3.0：到期胶囊放大（色条 4×25dp、账号名 11.5sp、到期说明 9sp、积分 16sp、内边距 8/3dp） -->
                 <ImageView
                     android:id="@+id/w_ebar1"
                     android:layout_width="4dp"
-                    android:layout_height="23dp"
+                    android:layout_height="25dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
@@ -310,7 +313,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -324,7 +327,7 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8.5sp" />
+                        android:textSize="9sp" />
                 </LinearLayout>
 
                 <TextView
@@ -337,7 +340,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="13.5sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -356,15 +359,15 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="7dp"
-                android:paddingTop="4dp"
-                android:paddingRight="7dp"
-                android:paddingBottom="4dp">
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp">
 
                 <ImageView
                     android:id="@+id/w_ebar2"
                     android:layout_width="4dp"
-                    android:layout_height="23dp"
+                    android:layout_height="25dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
@@ -384,7 +387,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -398,7 +401,7 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8.5sp" />
+                        android:textSize="9sp" />
                 </LinearLayout>
 
                 <TextView
@@ -411,7 +414,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="13.5sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -430,15 +433,15 @@
                 android:background="@drawable/widget_expbox_amber"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingLeft="7dp"
-                android:paddingTop="4dp"
-                android:paddingRight="7dp"
-                android:paddingBottom="4dp">
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp">
 
                 <ImageView
                     android:id="@+id/w_ebar3"
                     android:layout_width="4dp"
-                    android:layout_height="23dp"
+                    android:layout_height="25dp"
                     android:background="@drawable/widget_ebar_amber" />
 
                 <LinearLayout
@@ -458,7 +461,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/widget_text"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -472,7 +475,7 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/widget_amber"
-                        android:textSize="8.5sp" />
+                        android:textSize="9sp" />
                 </LinearLayout>
 
                 <TextView
@@ -485,7 +488,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_amber"
-                    android:textSize="13.5sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
