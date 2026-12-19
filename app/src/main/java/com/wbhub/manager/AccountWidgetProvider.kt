@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
  * 桌面小组件「账户总览」三个尺寸（v1.2.8 起；v1.2.9 新增 5×2；v1.2.10 新增 3×2；v1.2.13 移除 2×2）：
  *   5×2 超宽版：左栏 标题 / 有效积分（标签 13.5sp）/ 占比条 / 状态行 / 有效占比；右栏 最近到期最多 3 张到期卡（v1.3.0 积分 16sp 放大；v1.3.1 卡片上下撑满均分高度）
  *   4×2 宽版：同 5×2（左栏字号 13.5sp 档，右栏字号略小；v1.2.12 实机「刚刚好」，v1.2.13 起不变）
- *   3×2 中宽版（v1.3.0 改上下两栏；v1.3.1 下半改 2 张积分卡）：上半 标题 / 有效积分 + 全宽进度条 / 状态行 + 有效占比；水平发丝线；下半 最近到期 2 张全宽单行积分卡
+ *   3×2 中宽版（v1.3.0 改上下两栏；v1.3.1 下半改 2 张积分卡；v1.3.2 积分条三列对齐 26:23:11 + 字号放大 12/9.5/15sp）：上半 标题 / 有效积分 + 全宽进度条 / 状态行 + 有效占比；水平发丝线；下半 最近到期 2 张全宽单行积分卡
  *
  * 纯展示（RemoteViews），整块点击 → PendingIntent 打开 App 并定位「总览」页；
  * 不发网络请求，只读 WidgetData 本地快照；深浅色跟随系统（values / values-night 资源）。
@@ -139,7 +139,7 @@ object WidgetRenderer {
         intArrayOf(R.id.w_exp3, R.id.w_ebar3, R.id.w_ename3, R.id.w_emeta3, R.id.w_eamt3)
     )
 
-    /** 3×2：v1.3.1 起下半只显示 2 张积分卡（全宽单行） */
+    /** 3×2：v1.3.1 起下半只显示 2 张积分卡（全宽单行）；v1.3.2 起卡内三列对齐（账号 / 时间 / 积分右对齐）+ 字号放大 */
     private val expiryRowIds3x2: Array<IntArray> = arrayOf(
         intArrayOf(R.id.w_exp1, R.id.w_ebar1, R.id.w_ename1, R.id.w_emeta1, R.id.w_eamt1),
         intArrayOf(R.id.w_exp2, R.id.w_ebar2, R.id.w_ename2, R.id.w_emeta2, R.id.w_eamt2)
@@ -209,7 +209,7 @@ object WidgetRenderer {
         val savedAt = data.optLong("savedAt", 0L)
         val expiries = expiriesWithinWindow(data.optJSONArray("expiries"), now)
 
-        // 上半（v1.3.0 上下两栏：标题 / 有效积分 / 全宽进度条 / 状态行 + 有效占比）；下半 v1.3.1 起最近到期 2 张积分卡
+        // 上半（v1.3.0 上下两栏：标题 / 有效积分 / 全宽进度条 / 状态行 + 有效占比）；下半 v1.3.1 起最近到期 2 张积分卡（v1.3.2 三列对齐 + 字号放大）
         views.setTextViewText(R.id.w_meta, if (savedAt > 0L) "更新于 ${hourMinute(savedAt)}" else "")
         views.setTextViewText(R.id.w_valid, if (hasAccounts && hasState) fmtNum(validSum) else "—")
         val percent = if (hasAccounts && hasState && totalAll > 0.0) {

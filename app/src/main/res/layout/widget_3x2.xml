@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件「账户总览」3×2 中宽版（v1.3.1：上下两栏 —— 上半 标题 / 有效积分（标签 10.5sp 与「有效占比」一致）+ 主数字 26sp 同行 / 全宽进度条 / 状态行 + 有效占比 同行；水平发丝线；下半 最近到期 + 2 张全宽积分卡（v1.3.1 由 3 条改 2 条，各占一半高度；账号名 10sp autoSize、到期说明 7.5sp autoSize、积分 12sp、色条随卡高自适应、内边距 2/6dp）；无到期 / 空态 / 尚未拉取为绿色高亮框占满下栏） -->
+<!-- 桌面小组件「账户总览」3×2 中宽版（v1.3.2：上下两栏 —— 上半 标题 / 有效积分（标签 10.5sp 与「有效占比」一致）+ 主数字 26sp 同行 / 全宽进度条 / 状态行 + 有效占比 同行；水平发丝线；下半 最近到期 + 2 张全宽积分卡（v1.3.1 由 3 条改 2 条，各占一半高度；v1.3.2 三列固定比例 账号 26 / 时间 23 / 积分 11 —— 账号与时间左对齐、积分右对齐，字号放大：账号名 12sp autoSize 9.5~12sp、到期说明 9.5sp autoSize 8~9.5sp、积分 15sp autoSize 9.5~15sp；色条随卡高自适应、内边距 2/6dp）；无到期 / 空态 / 尚未拉取为绿色高亮框占满下栏） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -309,53 +309,63 @@
                 android:layout_marginBottom="2dp"
                 android:background="@drawable/widget_ebar_amber" />
 
+            <!-- v1.3.2：三列按固定比例分列（账号 26 / 时间 23 / 积分 11），左两列左对齐、积分列右对齐；字号放大：账号名 12sp、到期说明 9.5sp、积分 15sp -->
             <TextView
                 android:id="@+id/w_ename1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="5dp"
-                android:layout_weight="1"
-                android:autoSizeMaxTextSize="10sp"
+                android:layout_weight="26"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="9.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-rounded"
+                android:gravity="start|center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_emeta1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_weight="23"
+                android:autoSizeMaxTextSize="9.5sp"
                 android:autoSizeMinTextSize="8sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-rounded"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_text"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/w_emeta1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
-                android:autoSizeMaxTextSize="7.5sp"
-                android:autoSizeMinTextSize="6.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:autoSizeTextType="uniform"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-rounded"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_amber"
-                android:textSize="7.5sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/w_eamt1"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="4dp"
+                android:layout_weight="11"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeMinTextSize="9.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:fontFamily="sans-serif-rounded"
+                android:gravity="end|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_amber"
-                android:textSize="12sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -390,53 +400,63 @@
                 android:layout_marginBottom="2dp"
                 android:background="@drawable/widget_ebar_amber" />
 
+            <!-- v1.3.2：三列固定比例（账号 26 / 时间 23 / 积分 11）+ 字号放大，与到期项 1 列对齐 -->
             <TextView
                 android:id="@+id/w_ename2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="5dp"
-                android:layout_weight="1"
-                android:autoSizeMaxTextSize="10sp"
+                android:layout_weight="26"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="9.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-rounded"
+                android:gravity="start|center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="@color/widget_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_emeta2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_weight="23"
+                android:autoSizeMaxTextSize="9.5sp"
                 android:autoSizeMinTextSize="8sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:autoSizeTextType="uniform"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-rounded"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_text"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/w_emeta2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
-                android:autoSizeMaxTextSize="7.5sp"
-                android:autoSizeMinTextSize="6.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:autoSizeTextType="uniform"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-rounded"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_amber"
-                android:textSize="7.5sp" />
+                android:textSize="9.5sp" />
 
             <TextView
                 android:id="@+id/w_eamt2"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="4dp"
+                android:layout_weight="11"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeMinTextSize="9.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:fontFamily="sans-serif-rounded"
+                android:gravity="end|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_amber"
-                android:textSize="12sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
