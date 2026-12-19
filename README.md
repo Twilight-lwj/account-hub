@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.2.13**（versionCode 26） |
+| 版本 | **v1.2.14**（versionCode 27） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.13](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.13)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.2.14](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.2.14)）。
 
 ## 快速开始
 
@@ -46,7 +46,7 @@
 - **均分双栏 + 3 条高亮框**（v1.2.12 起）：三个尺寸左右两栏 1:1 均分；右侧「最近到期」统一最多 **3 条**，每条套圆角高亮框（琥珀底 + 左侧 4dp 色条，无到期 / 空态 / 尚未拉取为绿色框）。
   - **5×2 超宽版**（v1.2.13 放大）：左栏 有效积分标签 11sp、主数字 30sp（自动缩字 17~30sp）、进度条居中（左右各留 2dp、上下等距 5dp）、有效占比标签 13.5sp + 数值 19sp；右栏胶囊内边距 7 / 4dp、色条 4×23dp、账号名 11sp / 到期说明 8.5sp / 积分 13.5sp。
   - **4×2 宽版**：**不变**（v1.2.12 实机效果刚好）：左栏 账户总览 / 更新于 hh:mm、有效积分 27sp、占比条、状态行、底部有效占比（标签 9.5sp 单行、数值 17sp 绿色粗体，超窄自动缩到 ≥7sp）；右栏胶囊 6 / 4dp、色条 4×22dp、账号名 10sp / 到期说明 7.5sp / 积分 12sp。
-  - **3×2 中宽版**（v1.2.13 放大）：左栏 标题 12sp、更新于 7.5sp、有效积分标签 10.5sp + 主数字 26sp（自动缩字 15~26sp）、进度条居中（左右各留 3dp、上下等距 5dp）、状态行 7sp、有效占比标签 10sp 单行（自动缩到 ≥7sp）+ 数值 16sp；右栏 最近到期 10sp / 30 天内 8sp，胶囊内边距 6 / 4dp、色条 4×21dp、账号名 10sp / 到期说明 7.5sp / 积分 12sp。
+  - **3×2 中宽版**（v1.2.13 放大；v1.2.14 修复实机截断）：左栏 标题 12sp、更新于 7.5sp（自动缩字 6~7.5sp）、有效积分标签 10.5sp + 主数字 26sp（自动缩字 15~26sp）、进度条居中（左右各留 3dp、上下等距 5dp）、状态行 7sp、有效占比标签 10sp 单行（自动缩到 ≥7sp）+ 数值 16sp；右栏 最近到期 10sp / 30 天内 8sp，胶囊内边距 5 / 5dp、色条 4×25dp、账号名独占第一行 10sp（自动缩到 ≥8sp）、到期说明 7.5sp（自动缩到 ≥6.5sp）+ 积分 11.5sp 同在第二行左右对齐。
 - **面板名称**（v1.2.11 起）：`账户总览 · 5×2` / `· 4×2` / `· 3×2`（不用括号，避免 ColorOS 桌面显示成「账户总览 ()」）。桌面已添加的 2×2 组件升级后请手动移除。
 - **交互与刷新**：纯展示、不含按钮；整块点击打开 App 并定位「总览」页；深浅色两套资源跟随系统；数据取本地展示摘要（不含令牌 / UID），App 内数据变化时主动推送刷新，另有 30 分钟系统兜底重绘，不发网络请求。
 
@@ -125,7 +125,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.13）
+- **UI 设计文档**：独立私有仓库 `Twilight-lwj/Design` → `accounthub.v1/`（设计思路 / 设计规范 / 色彩尺寸 Token / 页面规格，对应本应用 v1.2.14）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范
