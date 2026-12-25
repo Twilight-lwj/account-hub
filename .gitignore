@@ -10,8 +10,15 @@ local.properties
 .cxx
 app/build/
 
-# 签名密钥与口令：本仓库为私有仓库，密钥/ 随仓库保存以便跨设备复刻与覆盖安装。
-# 切勿将本仓库改为公开；如需公开，必须先移除 密钥/ 并轮换密钥。
+# 签名密钥与口令：绝不入库（本地 密钥/ 与外部密钥目录均由本规则排除）。
+# 密钥与口令保存在私有仓库 Twilight-lwj/keys 及构建机本地 密钥/。
+密钥/
+*.jks
+*.keystore
+keystore.pass
+*.pass
+__pycache__/
+*.pyc
 
 # 发行版产物不入库，按 docs/packaging.md 本地构建
 发行版/

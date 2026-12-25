@@ -3,11 +3,13 @@
 # 用法：bash build.sh
 # 说明：本机 Gradle 在同一工程目录二次运行会卡住，故每次复制到一个全新临时目录构建，
 #      再把 APK 拷回项目 发行版/ 目录。使用 密钥/ 下的独立 release 密钥签名。
+# 密钥不入库：构建机本地 密钥/（或 WBHUB_KS_DIR）需放好 wbhub-release.jks 与 keystore.pass，
+# 可从私有仓库 Twilight-lwj/keys 的 account-hub/ 取回；末尾校验证书指纹前缀 WBHUB_CERT_SHA。
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 DIST="${WBHUB_DIST:-$PROJ/发行版}"
-APK_NAME="账号管理中枢-发行版1.3.2.apk"
+APK_NAME="账号管理中枢-发行版1.3.3.apk"
 
 JDK="${JAVA_HOME:-}"
 if [ -z "$JDK" ]; then
@@ -71,6 +73,13 @@ echo "=== 产物 ==="
 ls -la "$DIST/$APK_NAME"
 sha256sum "$DIST/$APK_NAME"
 echo "=== 签名证书 ==="
-"$JDK/bin/keytool" -list -v -keystore "$KS_DIR/wbhub-release.jks" \
-  -storepass "$(cat "$KS_DIR/keystore.pass")" -alias wbhub 2>/dev/null | grep -i "SHA256:" | head -1 || true
+EXPECT_CERT_SHA="${WBHUB_CERT_SHA:-ad9d2205}"
+CERT_FP="$("$JDK/bin/keytool" -list -v -keystore "$KS_DIR/wbhub-release.jks" \
+  -storepass "$(cat "$KS_DIR/keystore.pass")" -alias wbhub 2>/dev/null \
+  | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//' | tr -d ': ' | tr 'A-F' 'a-f')"
+echo "SHA-256 指纹：$CERT_FP"
+case "$CERT_FP" in
+  "$EXPECT_CERT_SHA"*) echo "指纹前缀 $EXPECT_CERT_SHA 匹配" ;;
+  *) echo "签名证书指纹不符：期望前缀 $EXPECT_CERT_SHA，实际 $CERT_FP" >&2; exit 1 ;;
+esac
 echo "构建完成。临时目录：$BUILD（可手动删除）"

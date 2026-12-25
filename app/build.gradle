@@ -12,13 +12,13 @@ android {
         applicationId 'com.wbhub.manager'
         minSdk 24
         targetSdk 34
-        versionCode 30
-        versionName '1.3.2'
+        versionCode 31
+        versionName '1.3.3'
     }
 
     signingConfigs {
         release {
-            // 口令不写死在脚本里，从本地 密钥/keystore.pass 读取（该目录 .gitignore 排除，不入库）
+            // 口令不写死在脚本里，从本地 密钥/keystore.pass 读取（密钥/ 已被 .gitignore 排除，不入库）
             def ksFile = rootProject.file(System.getenv('WBHUB_KS') ?: '密钥/wbhub-release.jks')
             def passFile = rootProject.file(System.getenv('WBHUB_KS_PASS_FILE') ?: '密钥/keystore.pass')
             if (ksFile.exists() && passFile.exists()) {

@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.3.2**（versionCode 30） |
+| 版本 | **v1.3.3**（versionCode 31） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.3.2](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.3.2)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.3.3](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.3.3)）。
 
 ## 快速开始
 

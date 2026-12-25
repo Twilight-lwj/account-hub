@@ -11,7 +11,7 @@
 
 | 产物 | 文件名 | 位置 | 生成者 |
 |---|---|---|---|
-| 安卓包 | `发行版/账号管理中枢-发行版1.3.2.apk` | 本地构建产物 | `build.sh` → Gradle `assembleRelease`（独立 release 密钥签名） |
+| 安卓包 | `发行版/账号管理中枢-发行版1.3.3.apk` | 本地构建产物 | `build.sh` → Gradle `assembleRelease`（独立 release 密钥签名） |
 
 | 依赖 | 用途 | 版本要求 | 探测 / 指定方式 |
 |---|---|---|---|
@@ -30,23 +30,30 @@
 | Kotlin 源码 | `app/src/main/java/com/wbhub/manager/` | 9 个文件：MainActivity / OAuthClient / PhoneLoginClient / BatchRunner / GrowthClient / Models / SecureStore / AccountImporter / Theme |
 | Android 清单 | `app/src/main/AndroidManifest.xml` | 包名 `com.wbhub.manager`、网络权限、启动 Activity |
 | Android 资源 | `app/src/main/res/` | 应用名、主题、五密度图标与自适应图标 |
-| 模块配置 | `app/build.gradle` | namespace / applicationId / minSdk 24 / targetSdk 34 / versionCode 30 / versionName 1.3.2 / 依赖 |
+| 模块配置 | `app/build.gradle` | namespace / applicationId / minSdk 24 / targetSdk 34 / versionCode 31 / versionName 1.3.3 / 依赖 |
 | 工程配置 | `build.gradle` / `settings.gradle` / `gradle.properties` | AGP 8.13.1、Kotlin 2.2.21、Gradle 特性开关 |
 | 构建脚本 | `build.sh` | 临时目录编译 → 拷回 `发行版/` → 打印 SHA256 |
 
 ## 三、签名密钥
 
-**已使用本项目独立生成的 release 密钥签名**，不沿用 Android Debug 签名，也不沿用任何其它仓库的签名：
+**已使用本项目独立生成的 release 密钥签名**，不沿用 Android Debug 签名，也不沿用任何其它仓库的签名。
+
+> **2026-12-25 安全轮换**：旧签名密钥曾随公开仓库泄露，已更换为全新密钥（新证书见下表）。旧证书（前缀 `719225a7`）作废；**旧版用户须先导出数据备份、卸载旧版，再安装本版**（签名不同，无法覆盖安装）。
 
 | 项 | 值 |
 |---|---|
 | 密钥库 | `密钥/wbhub-release.jks`（PKCS12，RSA 3072，有效期 10000 天）；可用 `WBHUB_KS_DIR` 指定仓库外的密钥目录 |
 | 别名 | `wbhub` |
-| 证书 DN | `CN=wbhub, OU=wbhub, O=wbhub, C=CN` |
-| 证书 SHA-256 | `719225a75a11fde8f103fe27c38e587ff254016634699dda7171505a8330174a`（前缀 `719225a7`） |
+| 证书 DN | `CN=Wbhub Release, OU=AccountHub, O=Wbhub, C=CN` |
+| 证书 SHA-256 | `ad9d2205f12409e0f051870babe6cf375dc931580a2cd27f6f521270c0a7d2ba`（前缀 `ad9d2205`） |
 | 口令 | 本地 `密钥/keystore.pass`，不写进脚本 |
 
-生成命令（仅换机重建密钥时需要；已发布后**不要重新生成**）：
+- **密钥不入库**：`密钥/`、`*.jks`、`*.keystore`、`keystore.pass` 均在 `.gitignore` 内。密钥与口令只保存在私有仓库 `Twilight-lwj/keys` 的 `account-hub/` 目录和构建机本地 `密钥/`；克隆公开仓库后需从私有 keys 仓库取回密钥（或用 `WBHUB_KS_DIR` 指向密钥目录）再构建。
+- `app/build.gradle` 的 `signingConfigs.release` 在密钥与口令文件都存在时启用，`buildTypes.release` 应用该签名；`build.sh` 会先把 `密钥/` 复制进临时构建目录，并在末尾校验密钥库证书 SHA-256 前缀（`WBHUB_CERT_SHA`，默认 `ad9d2205`），不符直接失败。
+- **证书一旦发布就不要更换**：换钥等于换血统，已装机用户只能卸载重装（本地数据请先导出备份）。升级前用 `apksigner verify --print-certs` 核对指纹前缀 `ad9d2205`。
+- 仓库源码与文档不写任何真实账号、令牌或凭据。
+
+生成命令（仅**首次建钥或安全轮换**时执行；轮换后需同步更新私有 keys 仓库与本文件的指纹）：
 
 ```bash
 cd 账号管理中枢
@@ -54,14 +61,9 @@ mkdir -p 密钥 && chmod 700 密钥
 keytool -genkeypair \
   -keystore 密钥/wbhub-release.jks -storetype PKCS12 \
   -alias wbhub -keyalg RSA -keysize 3072 -validity 10000 \
-  -dname "CN=wbhub, OU=wbhub, O=wbhub, C=CN"
+  -dname "CN=Wbhub Release, OU=AccountHub, O=Wbhub, C=CN"
 printf '%s' '你的口令' > 密钥/keystore.pass && chmod 600 密钥/keystore.pass
 ```
-
-- `app/build.gradle` 的 `signingConfigs.release` 在密钥与口令文件都存在时启用，`buildTypes.release` 应用该签名；`build.sh` 会先把 `密钥/` 复制进临时构建目录。
-- `密钥/` 随仓库保存（仅限私有仓库）。如需公开仓库，必须先将 `密钥/` 移出并重新加入 `.gitignore`，同时轮换密钥。
-- **证书一旦发布就不要更换**：换钥等于换血统，已装机用户只能卸载重装（本地数据请先导出备份）。升级前用 `apksigner verify --print-certs` 核对指纹前缀 `719225a7`。
-- 仓库源码与文档不写任何真实账号、令牌或凭据。
 
 ## 四、构建步骤（顺序不可颠倒）
 
@@ -70,7 +72,7 @@ cd 账号管理中枢
 
 # 一键构建：探测工具链 → 复制工程+密钥到全新临时目录 → assembleRelease → 拷回 发行版/
 bash build.sh
-#    产出 发行版/账号管理中枢-发行版1.3.2.apk，并在末尾打印 SHA256
+#    产出 发行版/账号管理中枢-发行版1.3.3.apk，并在末尾打印 SHA256
 ```
 
 `build.sh` 每次复制工程到 `mktemp -d` 的全新目录再构建，是为了规避本机 Gradle 在同一工程目录二次运行会卡住的问题；构建完成后临时目录保留在 `/tmp/wbhub-build-*`，可手动删除。
@@ -95,8 +97,8 @@ EOF
 ```bash
 cd 账号管理中枢
 sha256sum 发行版/*.apk 发行版/*.zip
-apksigner verify --print-certs 发行版/账号管理中枢-发行版1.3.2.apk | head -8
-aapt dump badging 发行版/账号管理中枢-发行版1.3.2.apk | head -3
+apksigner verify --print-certs 发行版/账号管理中枢-发行版1.3.3.apk | head -8
+aapt dump badging 发行版/账号管理中枢-发行版1.3.3.apk | head -3
 ```
 
 ## 六、版本号同步点

@@ -2,6 +2,17 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 1.3.3 - 2026-12-25
+
+**安全发版：轮换发布签名密钥（旧密钥泄露处置）**
+
+- **背景**：旧 release 签名密钥（`密钥/wbhub-release.jks` 与 `keystore.pass`）曾在公开仓库中可被匿名下载，按已泄露处理；旧证书 SHA-256 前缀 `719225a7` 作废，旧 Release 资产全部下架。
+- **新签名**：生成全新 RSA 3072 密钥（别名 `wbhub`，DN `CN=Wbhub Release, OU=AccountHub, O=Wbhub, C=CN`，PKCS12，有效期 10000 天），新证书 SHA-256 前缀 `ad9d2205`；`build.sh` 末尾新增证书指纹前缀断言（`WBHUB_CERT_SHA`，默认 `ad9d2205`）。
+- **仓库清理**：`密钥/` 从仓库与全部历史移除，并加入 `.gitignore`（`密钥/`、`*.jks`、`*.keystore`、`keystore.pass`、`*.pass`、`__pycache__/`、`*.pyc`）；密钥只保存在私有仓库 `Twilight-lwj/keys` 的 `account-hub/`（已同步为新密钥）与构建机本地 `密钥/`。
+- **历史提交邮箱**：全部历史提交作者/提交者邮箱改为 `Twilight-lwj@users.noreply.github.com`。
+- **升级提示**：签名已更换，旧版无法覆盖安装；请先在旧版「设置 → 导出数据」备份，卸载旧版后安装 1.3.3，再导入备份。
+- 版本 1.3.3 / versionCode 31。
+
 ## 1.3.2 - 2026-12-19
 
 **桌面小组件 3×2：两张积分条三列对齐 + 字号放大（5×2 / 4×2 不变）**
