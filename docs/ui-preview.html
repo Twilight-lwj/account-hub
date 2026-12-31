@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>账号管理 · UI 设计稿 v1.4.1（Inkline 2.2）</title>
+<title>账号管理 · UI 设计稿 v1.4.2（Inkline 2.2）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -139,7 +139,7 @@
 <body>
 <div class="board">
   <div class="head">
-    <span class="badge">Inkline 2.2 · v1.4.1</span>
+    <span class="badge">Inkline 2.2 · v1.4.2</span>
     <h1>账号管理 · 界面设计稿</h1>
     <p>基于 Inkline 2.2 设计系统重构：日间灰底白卡 / 夜间纯黑底提亮卡片，墨线靛蓝主色，仅系统字体；手机（&lt; 600dp）底部实体导航栏（solid，18×3dp 单下划线滑块），平板（≥ 600dp）左侧侧边导航栏（Rail，68×64dp 淡底滑块、首槽顶与标题顶对齐）；启动图标为黑底白色账号人像。</p>
     <div class="tokens">
@@ -268,7 +268,7 @@
             <div class="list-row red"><span>清空日志</span><span class="arrow" style="color:var(--danger)">›</span></div>
           </div>
           <div class="card">
-            <div class="card-head"><span class="card-title">关于</span><span class="meta">v1.4.0</span></div>
+            <div class="card-head"><span class="card-title">关于</span><span class="meta">v1.4.2</span></div>
             <div style="font-size:13px;font-weight:600">账号管理</div>
             <div class="note">非官方个人工具，仅用于在本机管理你自己的账号。</div>
           </div>
@@ -340,10 +340,10 @@
     <div class="spec"><h3>表面与主题色</h3><p>日间画布 <code>#F5F6F7</code> → 白卡 <code>#FFFFFF</code> → 软面 <code>#F3F4F5</code>；夜间 <code>#000000</code> → <code>#242424</code> → <code>#2E2E2E</code>；主题色 <code>#3F49AD</code>，夜间文字 <code>#878ED3</code>；语义色 success <code>#0F8A5F</code> / warning <code>#A86412</code> / danger <code>#C62828</code>。</p></div>
     <div class="spec"><h3>圆角与间距</h3><p>圆角阶梯 <code>6 / 10 / 14 / 20 / 24 / 28 / 999</code>：弹层 24、卡片 20、按钮与输入 14、分段滑块 10；页面 gutter <code>16dp</code>、卡片间距 <code>12dp</code>、卡片内距 <code>16dp</code>。</p></div>
     <div class="spec"><h3>应用图标</h3><p>纯黑底 <code>#000000</code> + 白色账号人像；自适应图标前景为矢量 <code>drawable/ic_launcher_foreground.xml</code>（含 monochrome），旧版系统使用同图案 PNG（圆角方形 / 圆形，五密度）。</p></div>
-    <div class="spec"><h3>平板端</h3><p>≥ 600dp 左侧侧边导航栏（Rail），≥ 840dp 内容两列并列、左右等高，600–839dp 单列；≥ 840dp 时所有矩形操作键统一 <code>38dp</code> / 圆角 <code>10dp</code> / <code>13sp</code>。设置页左列「外观 / 屏幕方向」，右列「数据 / 批量风控 / 关于」。</p></div>
+    <div class="spec"><h3>平板端</h3><p>≥ 600dp 左侧侧边导航栏（Rail），≥ 840dp 内容两列并列、左右等高，600–839dp 单列；≥ 840dp 时所有矩形操作键统一 <code>38dp</code> / 圆角 <code>10dp</code> / <code>13sp</code>。设置页左列「外观 / 屏幕方向 / 关于」，右列「数据 / 批量风控」，两列底边对齐；外观与屏幕方向保持卡片自然高度。</p></div>
   </div>
 
-  <footer>说明：本文件为静态设计稿（零外部依赖，断网可开），配色与尺寸对应应用 v1.4.1 源码令牌（Theme.kt / MainActivity.kt）；实际渲染以真机为准。</footer>
+  <footer>说明：本文件为静态设计稿（零外部依赖，断网可开），配色与尺寸对应应用 v1.4.2 源码令牌（Theme.kt / MainActivity.kt）；实际渲染以真机为准。</footer>
 </div>
 </body>
 </html>

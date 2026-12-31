@@ -9,7 +9,7 @@ set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 DIST="${WBHUB_DIST:-$PROJ/发行版}"
-APK_NAME="账号管理-发行版1.4.1.apk"
+APK_NAME="账号管理-发行版1.4.2.apk"
 
 JDK="${JAVA_HOME:-}"
 if [ -z "$JDK" ]; then

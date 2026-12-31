@@ -579,7 +579,12 @@ class MainActivity : Activity() {
         return frame
     }
 
-    /** Rail 滑块定位：x/y = 当前槽位在项列内的位置（槽实测宽高，基准 68×64dp · r16）；切页 220ms 纵向平滑位移。 */
+    /**
+     * Rail 滑块定位：x/y = 当前槽位在项列内的位置 + 项列相对栏外框的偏移（col.left / col.top）。
+     * 栏外框承载状态栏 / 手势条内衬，项列整体被内衬推开，若只用 item.left/top 会让滑块上移一个
+     * 状态栏高度、错落到上一项上；滑块与项列同为外框子视图，必须换算到外框坐标。
+     * 槽实测宽高（基准 68×64dp · r16）；切页 220ms 纵向平滑位移。
+     */
     private fun positionRailPill(animate: Boolean) {
         val col = railColumn ?: return
         val pill = railPill ?: return
@@ -588,8 +593,8 @@ class MainActivity : Activity() {
         if (item.width != pill.width || item.height != pill.height) {
             pill.layoutParams = FrameLayout.LayoutParams(item.width, item.height)
         }
-        val targetX = item.left.toFloat()
-        val targetY = item.top.toFloat()
+        val targetX = col.left + item.left.toFloat()
+        val targetY = col.top + item.top.toFloat()
         if (!animate || pill.visibility != View.VISIBLE) {
             pill.animate().cancel()
             pill.x = targetX
@@ -1866,7 +1871,7 @@ class MainActivity : Activity() {
             curMode
         ) { setThemeMode(it) })
         look.addView(bodyText(Theme.modeNote(this), fsz(11f, 12f), pal.faint).apply {
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
         })
 
         // 屏幕方向：位于外观下方，三档分段（跟随系统 / 竖屏模式 / 横屏模式），切换即时生效并持久化
@@ -1882,7 +1887,7 @@ class MainActivity : Activity() {
             curOrient
         ) { setScreenMode(it) })
         orient.addView(bodyText(ScreenOrientation.note(this, curOrient), fsz(11f, 12f), pal.faint).apply {
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
         })
 
         // 数据：四动作列表行（每行 44dp、左文案右箭头、发丝线分隔；清空日志整行红）
@@ -1949,18 +1954,19 @@ class MainActivity : Activity() {
         ).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(5) } })
 
         if (twoPane) {
-            // 平板双列：左「外观 / 屏幕方向」，右「数据 / 批量风控 / 关于」
-            // 两列等高、每列卡片均分列高，卡片内子项 space-between 均布（底边严格平行）
+            // 平板双列：左「外观 / 屏幕方向 / 关于」，右「数据 / 批量风控」
+            // 外观、屏幕方向、数据、批量风控均保持内容自然高度（不再被列高拉成大片留白）；
+            // 仅每列最后一张卡片（左「关于」、右「批量风控」）吸收剩余高度，两列底边严格对齐。
             val grid = PaneGrid(this, dp(TAB_GAP)).apply {
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
             }
-            val leftCards = listOf(look, orient)
-            val rightCards = listOf(data, risk, about)
+            val leftCards = listOf(look, orient, about)
+            val rightCards = listOf(data, risk)
             leftCards.forEachIndexed { i, c ->
-                grid.leftColumn.addView(c, cardColParams(stretch = true, bottomMarginPx = if (i < leftCards.lastIndex) dp(TAB_GAP) else 0))
+                grid.leftColumn.addView(c, cardColParams(stretch = i == leftCards.lastIndex, bottomMarginPx = if (i < leftCards.lastIndex) dp(TAB_GAP) else 0))
             }
             rightCards.forEachIndexed { i, c ->
-                grid.rightColumn.addView(c, cardColParams(stretch = true, bottomMarginPx = if (i < rightCards.lastIndex) dp(TAB_GAP) else 0))
+                grid.rightColumn.addView(c, cardColParams(stretch = i == rightCards.lastIndex, bottomMarginPx = if (i < rightCards.lastIndex) dp(TAB_GAP) else 0))
             }
             settingsContainer.addView(grid)
         } else {

@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.4.1**（versionCode 33） |
+| 版本 | **v1.4.2**（versionCode 34） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.4.1](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.4.1)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.4.2](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.4.2)）。
 
 ## 快速开始
 
@@ -58,7 +58,7 @@
 - **字号与按键**（仅 ≥840dp 双列）：卡片标题 16sp·600 / 主数字 34sp·600 / 正文 12~14sp；所有矩形操作键统一 高 38dp · 圆角 10dp · 13sp，账号切换键高 38dp · 13sp。
 - **总览**：左「账号总览 + 快捷操作」｜右「积分到期提醒」（到期行等分卡高；快捷操作卡片被拉高时「四键 + 一键启动」整组在剩余空间垂直居中，上下留白均分）。
 - **账号**：左「账号概览（紧凑：留白收紧 + 统一按键）」｜右「积分分档（拉高均分）+ 猫猫旅行（贴底）」。
-- **设置**：左「外观 / 屏幕方向」｜右「数据 / 批量风控 / 关于」，两列等高、卡片内子项均布。
+- **设置**：左「外观 / 屏幕方向 / 关于」｜右「数据 / 批量风控」，两列等高、底边对齐；外观、屏幕方向、数据、批量风控保持内容自然高度，仅每列最后一张卡片（关于 / 批量风控）吸收剩余高度。
 
 ### 设置
 - **外观**：分段控件四档主题；标题右挂当前档位。
@@ -128,7 +128,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：Inkline 设计系统仓库 [Twilight-lwj/inkline](https://github.com/Twilight-lwj/inkline)（v2.2 令牌 / 组件 / 导航规范）与本仓 [docs/ui-preview.html](docs/ui-preview.html)（界面设计稿，对应本应用 v1.4.1）
+- **UI 设计文档**：Inkline 设计系统仓库 [Twilight-lwj/inkline](https://github.com/Twilight-lwj/inkline)（v2.2 令牌 / 组件 / 导航规范）与本仓 [docs/ui-preview.html](docs/ui-preview.html)（界面设计稿，对应本应用 v1.4.2）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范
