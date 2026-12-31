@@ -1,6 +1,6 @@
 # 账号管理
 
-一个非官方的 Android 本机工具，集中管理 **WorkBuddy** 账号：积分余额与有效期、每日签到、猫猫旅行派遣与领奖，内置带风控的串行批量执行器。界面基于 [Inkline 2.2](https://github.com/Twilight-lwj/inkline) 设计系统重构：日间灰底白卡（`#F5F6F7` / `#FFFFFF`）、夜间纯黑底提亮卡片（`#000000` / `#242424`）、墨线靛蓝主色 `#3F49AD`、仅系统字体、仅实体导航栏；桌面图标为黑底白色账号人像。
+一个非官方的 Android 本机工具，集中管理 **WorkBuddy** 账号：积分余额与有效期、每日签到、猫猫旅行派遣与领奖，内置带风控的串行批量执行器。界面基于 [Inkline 2.2](https://github.com/Twilight-lwj/inkline) 设计系统重构：日间灰底白卡（`#F5F6F7` / `#FFFFFF`）、夜间纯黑底提亮卡片（`#000000` / `#242424`）、墨线靛蓝主色 `#3F49AD`、仅系统字体、手机底部实体导航栏 + 平板左侧侧边导航栏；桌面图标为黑底白色账号人像。
 
 > **免责声明**：本项目不是 WorkBuddy 官方产品，与官方无任何关联。所调用的登录 / 状态 / 签到 / 派遣接口来自第三方公开模块使用的非公开端点，随时可能变更或失效；自动签到可能触发平台风控。请自行评估合规风险，本项目仅供个人学习与技术研究使用。
 
@@ -8,11 +8,11 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.4.0**（versionCode 32） |
+| 版本 | **v1.4.1**（versionCode 33） |
 | 发布形态 | 纯 Android 原生应用（Kotlin），无网页版与 AppImage |
 | 许可证 | 木兰宽松许可证，第 2 版，见仓库根 `LICENSE` |
 
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.4.0](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.4.0)）。
+逐版变更见 [CHANGELOG.md](CHANGELOG.md)；安装包发布见 [Releases](https://github.com/Twilight-lwj/account-hub/releases)（当前 [v1.4.1](https://github.com/Twilight-lwj/account-hub/releases/tag/v1.4.1)）。
 
 ## 快速开始
 
@@ -36,12 +36,12 @@
 ### 外观
 - **Inkline 2.2 设计系统**：日间灰底 `#F5F6F7` + 白卡 `#FFFFFF` + 卡内软面 `#F3F4F5`；夜间纯黑底 `#000000` + `#242424` 卡片 + 正向提亮 `#2E2E2E`；主题色墨线靛蓝 `#3F49AD`（夜间文字色 `#878ED3`）；圆角阶梯 6 / 10 / 14 / 20 / 24 / 28 / 999。
 - **仅系统字体**：全部文字走系统字族（Roboto / 系统黑体），按 400 / 500 / 600 三档字重分工（根页头 23sp·600、区块标题 16sp·600、正文 14sp·400、元信息 11sp·400、主数值 34sp·600）；不打包字体文件、不发起网络字体请求，设置页不再提供字体切换。
-- **仅实体导航栏（Inkline solid）**：三个入口（总览 / 账号 / 设置）；贴底通栏、顶边 1px 分隔线、无圆角无阴影；图标 22dp 在上 + 标签 11sp 在下（未选 500 / 选中 600）；选中项取 accent-text 色，并由 **18×3dp 单下划线滑块**（圆角 2dp）在切页时 220ms 横向平滑位移标示。全宽度（手机 / 平板）统一使用该导航，不再提供悬浮 Dock 与左侧 Rail。
+- **导航（两形态，均 Inkline 2.2）**：三个入口（总览 / 账号 / 设置）。**手机（< 600dp）底部实体导航栏（solid）**：贴底通栏、顶边 1px 分隔线、无圆角无阴影；图标 22dp 在上 + 标签 11sp 在下（未选 500 / 选中 600）；选中项取 accent-text 色，并由 **18×3dp 单下划线滑块**（圆角 2dp）在切页时 220ms 横向平滑位移标示。**平板（≥ 600dp）左侧侧边导航栏（Rail）**：宽 84dp（左右 8dp 内衬 + 68dp 槽）、底色同画布、无分隔线；槽最小高 64dp、圆角 16dp、项距 6dp；图标 24dp + 标签 11sp（行高 1.2，未选 500 / 选中 600）；选中项由 **68×64dp 淡底滑块**（accent-soft · 圆角 16dp）标示，切页 220ms 纵向平滑位移；**首槽顶部与页面标题顶部精确对齐**（inkline 2.2 对齐契约）。不再提供悬浮 Dock。
 - **顶栏**：只保留一级标题「账号管理」（23sp / 600），支持左右滑动切页。
 - **按键体系**：圆角 14dp / 13sp；浅底主操作（accent-soft + accent 描边）、白底次操作、中性禁用、文字链；弹层主按钮为主题色实底 + 白字；分段控件为 surface-alt 底槽 + 白色滑块（r10）。
 - **桌面图标**：纯黑底（自适应图标背景 `#000000`）+ 白色账号人像图案；API 26+ 用矢量前景并附 monochrome 主题图标，旧版系统使用同图案 PNG（圆角方形与圆形）。
 - **四档主题**：日间 / 夜间 / 跟随系统 / 日出日落；跟随系统随系统深浅色同步，日出日落按东八区基准自动切换。
-- **手势条适配**：edge-to-edge，实体导航栏与顶栏按系统栏 inset 避让。
+- **手势条适配**：edge-to-edge，手机底部实体导航栏 / 平板侧边导航栏与顶栏按系统栏 inset 避让。
 
 ### 桌面小组件（账户总览）
 - **形态**：标准 Android AppWidget（RemoteViews），ColorOS 等桌面「添加组件」面板直接添加，无需 OPPO 审核（不走私有原子组件）。
@@ -53,8 +53,8 @@
 - **面板名称**（v1.2.11 起）：`账户总览 · 5×2` / `· 4×2` / `· 3×2`（不用括号，避免 ColorOS 桌面显示成「账户总览 ()」）。桌面已添加的 2×2 组件升级后请手动移除。
 - **交互与刷新**：纯展示、不含按钮；整块点击打开 App 并定位「总览」页；深浅色两套资源跟随系统；数据取本地展示摘要（不含令牌 / UID），App 内数据变化时主动推送刷新，另有 30 分钟系统兜底重绘，不发网络请求。
 
-### 平板端（两列并列）
-- **形态**：窗口 ≥840dp 时三页两列并列、左右等高；导航与手机一致，统一为底部实体导航栏（solid）；<840dp 保持单列。不再有左侧边栏。
+### 平板端（左侧侧边导航栏 + 两列并列）
+- **形态**：窗口 ≥600dp 使用左侧侧边导航栏（Inkline Rail，规格见「外观」）；≥840dp 时三页两列并列、左右等高，600–839dp 单列；<600dp 为手机形态（底部实体导航栏）。
 - **字号与按键**（仅 ≥840dp 双列）：卡片标题 16sp·600 / 主数字 34sp·600 / 正文 12~14sp；所有矩形操作键统一 高 38dp · 圆角 10dp · 13sp，账号切换键高 38dp · 13sp。
 - **总览**：左「账号总览 + 快捷操作」｜右「积分到期提醒」（到期行等分卡高；快捷操作卡片被拉高时「四键 + 一键启动」整组在剩余空间垂直居中，上下留白均分）。
 - **账号**：左「账号概览（紧凑：留白收紧 + 统一按键）」｜右「积分分档（拉高均分）+ 猫猫旅行（贴底）」。
@@ -128,7 +128,7 @@
 ## 文档索引
 
 - [docs/features.md](docs/features.md) — 功能说明与数据口径
-- **UI 设计文档**：Inkline 设计系统仓库 [Twilight-lwj/inkline](https://github.com/Twilight-lwj/inkline)（v2.2 令牌 / 组件 / 导航规范）与本仓 [docs/ui-preview.html](docs/ui-preview.html)（界面设计稿，对应本应用 v1.4.0）
+- **UI 设计文档**：Inkline 设计系统仓库 [Twilight-lwj/inkline](https://github.com/Twilight-lwj/inkline)（v2.2 令牌 / 组件 / 导航规范）与本仓 [docs/ui-preview.html](docs/ui-preview.html)（界面设计稿，对应本应用 v1.4.1）
 - [docs/packaging.md](docs/packaging.md) — 构建步骤、签名密钥与校验
 - [docs/third-party-notices.md](docs/third-party-notices.md) — 上游协议来源与许可
 - [docs/file-naming.md](docs/file-naming.md) / [docs/privacy-security.md](docs/privacy-security.md) / [docs/upload-checklist.md](docs/upload-checklist.md) — 仓库规范

@@ -2,7 +2,7 @@
 
 发布日期：2026-12-02
 发布形态：**Android APK（Release 签名，独立密钥正式版）**；仓库只存源码与构建输入，产物不入库。
-当前版本：**v1.4.0（versionCode 32）**。
+当前版本：**v1.4.1（versionCode 33）**。
 
 > 本项目不是 WorkBuddy 官方产品，与官方无任何关联。所调用的登录 / 状态 / 签到 / 派遣接口来自第三方公开模块使用的非公开端点，随时可能变更或失效。仅供个人学习与技术研究使用，风险自负。
 
@@ -12,12 +12,12 @@
 |---|---|---|
 | `app/src/main/java/com/wbhub/manager/` | Kotlin 原生 View 工程源码（13 个源文件） | **是**（源码本体） |
 | `build.sh` | 一键构建脚本：临时目录编译 → APK 拷回 `发行版/` | **是**（构建输入） |
-| `发行版/账号管理-发行版1.4.0.apk` | 安卓安装包，包名 `com.wbhub.manager`，versionCode 32，versionName 1.4.0，Release 签名（证书 SHA-256 前缀 ad9d2205…，2026-12-25 轮换后的新密钥） | 否，本地构建，见 [packaging.md](packaging.md) |
+| `发行版/账号管理-发行版1.4.1.apk` | 安卓安装包，包名 `com.wbhub.manager`，versionCode 33，versionName 1.4.1，Release 签名（证书 SHA-256 前缀 ad9d2205…，2026-12-25 轮换后的新密钥） | 否，本地构建，见 [packaging.md](packaging.md) |
 > 没有网页版，也没有 AppImage：本项目是纯 Android 原生应用，所有界面由 Kotlin 代码构建，不存在内嵌 HTML 页。
 
 ## 二、使用方式
 
-1. 安装 `发行版/账号管理-发行版1.4.0.apk`（Release 签名，首次安装需允许「安装未知来源应用」）。自 v1.4.0 起应用更名为「账号管理」（原「账号管理中枢」），包名与签名不变，可直接覆盖安装旧版；若从 v1.3.2 及更早版本升级，因签名已轮换须先备份、卸载旧版后再安装。
+1. 安装 `发行版/账号管理-发行版1.4.1.apk`（Release 签名，首次安装需允许「安装未知来源应用」）。自 v1.4.0 起应用更名为「账号管理」（原「账号管理中枢」），包名与签名不变，可直接覆盖安装旧版；若从 v1.3.2 及更早版本升级，因签名已轮换须先备份、卸载旧版后再安装。
 2. **添加账号**：在「账号」页点「扫码添加」或「手机号登录」。手机号登录参考开源项目 wb2api 的短信协议（手机号 + 6 位验证码，免扫码；官方无账号密码接口，单号触发风控时需稍后重试）；也可在「设置」页导入 `all-in-accounts` v1 JSON。导入按 uid 去重，执行前给出「新增 / 更新」清单确认。
 3. **查看积分**：进入任一账号卡片查看余额与有效期；「总览」页汇总全部账号的有效积分与 30 天内到期风险。
 4. **批量操作**：总览「一键操作」或「设置 → 批量风控」的一键面板（同一实现）发起，二次确认后按保守风控串行执行（签到 → 领奖 → 派遣）；运行中卡片内实时显示 `进度 x/y · 百分比 · 账号：结果` 与进度条，可随时点「停止当前批次」。积分到期提醒卡右上「刷新」可一键刷新全部已登录账号状态。
@@ -53,11 +53,13 @@
 - **数据**：44dp 列表行（导出数据 / 导入本应用备份 / 导入外部账号 / 清空日志，发丝线分隔，右「›」）。
 - **批量风控**：仅保留策略说明（两段正文），不含执行面板与按键。
 - **关于**：标题右挂版本号，内容为应用名 + 声明。
-### 3.4 平板端形态（两列并列；导航统一为实体导航栏）
+### 3.4 平板端形态（左侧侧边导航栏；两列并列）
 
 按当前窗口宽度（`screenWidthDp`）分两档；清单声明 `configChanges` 旋转不重建，`onConfigurationChanged` 触发重建以切换形态。
 
-- **断点**：`< 840dp` 单列；`≥ 840dp` 两列并列。**任意宽度导航统一为底部实体导航栏（inkline solid）**：贴底通栏、顶边 1px 分隔线、无圆角无阴影、最小高 65dp；图标 22dp 在上 + 标签 11sp 在下（未选 500 / 选中 600）；选中项为 accent-text 色，并由 18×3dp 单下划线滑块（r2）以 220ms 横向平滑位移标示当前页。不再提供悬浮 Dock 与左侧 Rail。
+- **断点**：`< 600dp` 手机（底部实体导航栏，inkline solid）；`≥ 600dp` 平板左侧侧边导航栏（inkline 2.2 Rail）；内容 `< 840dp` 单列、`≥ 840dp` 两列并列。不再提供悬浮 Dock。
+- **侧边导航栏（Rail，≥600dp）**：栏宽 84dp（左右 8dp 内衬 + 68dp 槽）、底色同页面画布、无分隔线、无圆角；槽 68dp 宽 / 最小高 64dp / 圆角 16dp、项距 6dp；图标 24dp 在上 + 标签 11sp（行高 1.2，未选 500 / 选中 600）在下，图标-标签间距 4dp；选中项由单枚 68×64dp 淡底滑块（accent-soft、圆角 16dp）标示，切页 220ms 纵向平滑位移（`cubic-bezier(0,0,.2,1)`），选中项自身背景透明不叠双底；底部内衬 16dp，安全区由栏底色承接。**首槽顶部与页面标题顶部实测对齐**（inkline 2.2 对齐契约：`alignRailToTitle()` 按窗口坐标差回写项列顶部内衬）。
+- **底部实体导航栏（solid，<600dp）**：贴底通栏、顶边 1px 分隔线、无圆角无阴影、最小高 65dp；图标 22dp 在上 + 标签 11sp 在下（未选 500 / 选中 600）；选中项为 accent-text 色，并由 18×3dp 单下划线滑块（r2）以 220ms 横向平滑位移标示当前页。
 - **内容区**：左右 16dp / 上 8dp / 下 30dp；两列等宽、列间距与卡片间距 12dp；两列由等高容器（`PaneGrid`）对齐：行高取两列自然高较大值，列内带 `weight` 的卡片吸收剩余高度，底边严格平行。
 - **字号（v1.4.0 起对齐 Inkline 2.2，取消 ≥840dp 自动上浮）**：顶栏标题 23sp·600、区块标题 16sp·600、主数值 34sp·600、辅助说明 11/12sp、分段控件 13sp；仅部分辅助信息保留平板档（`fsz(phone, tablet)`）。
 - **按键统一（仅 ≥840dp 双列）**：总览快捷四键、账号页工具条三键、账号三操作键全部为 高 38dp · 圆角 10dp · 字号 13sp（inkline 小按钮档）；手机保持 44dp / 14dp / 13sp（中按钮档）。
@@ -121,12 +123,12 @@
 
 - **工程形态**：Kotlin 原生 Android View 项目，`compileSdk 34` / `buildToolsVersion 36.0.0` / `minSdk 24` / `targetSdk 34`；Gradle 9.3.1 + AGP 8.13.1 + Kotlin 2.2.21；JDK 17（`sourceCompatibility` / `jvmTarget` 均为 17）。
 - **依赖**：`kotlin-stdlib 2.2.21`、`zxing core 3.5.3`（扫码登录）。
-- **UI**：Kotlin 原生 View；`Theme.kt` 提供 Inkline 2.2 日间 / 夜间色板（画布 / 卡片 / 软面 / 主题色 / 语义色 / 按键 / 分段控件 / 实体导航栏 / 开关等 Token）：日间 `#F5F6F7` 画布 + `#FFFFFF` 白卡，夜间 `#000000` 画布 + `#242424` 卡片正向提亮，主色 `#3F49AD`（夜间文字 `#878ED3`）。
+- **UI**：Kotlin 原生 View；`Theme.kt` 提供 Inkline 2.2 日间 / 夜间色板（画布 / 卡片 / 软面 / 主题色 / 语义色 / 按键 / 分段控件 / 导航栏（solid + Rail）/ 开关等 Token）：日间 `#F5F6F7` 画布 + `#FFFFFF` 白卡，夜间 `#000000` 画布 + `#242424` 卡片正向提亮，主色 `#3F49AD`（夜间文字 `#878ED3`）。
 - **接口层**：`OAuthClient.kt` 封装扫码登录、状态拉取、签到、派遣、领奖、积分有效期等端点；`PhoneLoginClient.kt` 实现手机号内置登录（跨 `www.workbuddy.cn` / `oauth2.account.tencent.com` 共用 CookieJar，11 步短信授权链）。
 - **数据层**：`SecureStore.kt` 用 Android Keystore + AES-GCM 加密账号档案与令牌；`AccountImporter.kt` 解析 `all-in-accounts` v1 JSON。
 - **主题**：`Theme.kt` 定义日间 / 夜间色板与四档主题偏好（自动迁移旧偏好），含日出日落计算；设置页四档按钮直接切换，切换即时生效并保持当前页签；标题栏无主题按钮。
 - **网络层**：`OAuthClient.kt`（扫码登录 / 积分 / 签到 / 旅行）；`GrowthClient.kt`（成长中心增量任务协议）自 v1.1.0 起不再挂 UI 入口，保留实现以备后续重新开放。
-- **界面**：`MainActivity.kt` 三页式布局（总览 / 账号 / 设置）+ 底部实体导航栏（inkline solid：最小高 65dp + 顶 1px 分隔线 + 18×3dp 单下划线滑块，顶栏标题 23sp·600），`SwipeContainer` 支持左右滑切页。尺寸令牌集中在类头部：`BTN_H = 44dp`、`BTN_TEXT = 13sp`、`BTN_R = 14dp`；圆角分级 `R_PANEL = 24dp` / `R_CARD = 20dp` / `R_SMALL = 10dp`；间距 `GAP_SCREEN = 16dp` / `GAP_CARD = 12dp`。按键由 `keyButton(label, BtnStyle, onClick)` 统一构造（PRIMARY / SECONDARY / DISABLED），切换键为 `chipButton`；弹层沿用 `glassButton / glassChip`（主按钮为主题色实底白字）。字体由 `Fonts.kt` 统一提供系统 sans-serif 的 400 / 500 / 600 字重。
+- **界面**：`MainActivity.kt` 三页式布局（总览 / 账号 / 设置）+ 手机底部实体导航栏（inkline solid）或平板左侧侧边导航栏（inkline Rail：宽 84dp / 槽 68×64dp·r16 / 选中淡底滑块 / 首槽顶对齐标题顶），顶栏标题 23sp·600，`SwipeContainer` 支持左右滑切页。尺寸令牌集中在类头部：`BTN_H = 44dp`、`BTN_TEXT = 13sp`、`BTN_R = 14dp`；圆角分级 `R_PANEL = 24dp` / `R_CARD = 20dp` / `R_SMALL = 10dp`；间距 `GAP_SCREEN = 16dp` / `GAP_CARD = 12dp`。按键由 `keyButton(label, BtnStyle, onClick)` 统一构造（PRIMARY / SECONDARY / DISABLED），切换键为 `chipButton`；弹层沿用 `glassButton / glassChip`（主按钮为主题色实底白字）。字体由 `Fonts.kt` 统一提供系统 sans-serif 的 400 / 500 / 600 字重。
 
 ## 六、构建资产
 
@@ -135,7 +137,7 @@
 | `app/src/main/java/com/wbhub/manager/*.kt` | 全部业务源码（13 个文件） |
 | `app/src/main/AndroidManifest.xml` | 包名、网络权限、启动 Activity |
 | `app/src/main/res/` | 应用名、主题、五密度图标与自适应图标（黑底白色账号人像；前景为矢量 `drawable/ic_launcher_foreground.xml`，含 monochrome） |
-| `app/build.gradle` / `build.gradle` / `settings.gradle` / `gradle.properties` | Gradle 工程配置；版本常量 `versionCode 32` / `versionName '1.4.0'` 在此 |
+| `app/build.gradle` / `build.gradle` / `settings.gradle` / `gradle.properties` | Gradle 工程配置；版本常量 `versionCode 33` / `versionName '1.4.1'` 在此 |
 | `build.sh` | 复制工程到 `mktemp -d` 全新目录编译，再拷回 `发行版/`；规避本机 Gradle 同目录二次运行卡死 |
 | `密钥/` | 本项目的独立 release 签名密钥（`wbhub-release.jks`）与口令（`keystore.pass`），**不入库**（`.gitignore` 排除；备份于私有仓库 `Twilight-lwj/keys` 的 `account-hub/`）；`build.sh` 会复制到临时目录用于签名并校验证书指纹前缀 `ad9d2205` |
 

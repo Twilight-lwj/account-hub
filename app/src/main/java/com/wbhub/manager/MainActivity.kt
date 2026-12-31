@@ -75,7 +75,8 @@ class MainActivity : Activity() {
     // 统一间距：inkline gutter 16 / 卡片间距 12 / 卡片内距 16
     private val GAP_SCREEN = 16
     private val GAP_CARD = 12
-    // 平板形态：仅保留 ≥840dp 内容两列；导航全宽度统一为底部实体导航栏（solid），不再有左侧栏
+    // 平板形态（v1.4.1）：≥600dp 平板左侧侧边导航栏（inkline Rail），≥840dp 内容两列并列；<600dp 手机底部实体导航栏
+    private val RAIL_BREAKPOINT = 600
     private val TWO_PANE_BREAKPOINT = 840
     private val TAB_GAP = 12
     private val TAB_PAD_H = 16
@@ -91,6 +92,18 @@ class MainActivity : Activity() {
     private val NAV_PILL_W = 18
     private val NAV_PILL_H = 3
     private val NAV_LABEL = 11f
+    // 侧边导航栏（inkline 2.2 Rail，几何提取自 LedgerSideNav）：栏宽 84dp（左右 8dp 内衬 + 68dp 槽）/ 槽最小高 64dp /
+    // 项距 6dp / 圆角 16dp / 图标 24dp / 图标-标签间距 4dp / 标签 11sp 行高 1.2 / 顶内衬 12dp（随后实测对齐标题顶）/ 底内衬 16dp
+    private val RAIL_W = 84
+    private val RAIL_ITEM_W = 68
+    private val RAIL_ITEM_H = 64
+    private val RAIL_GAP = 6
+    private val RAIL_ICON = 24
+    private val RAIL_ICON_GAP = 4
+    private val RAIL_RADIUS = 16
+    private val RAIL_PAD_H = 8
+    private val RAIL_PAD_TOP = 12
+    private val RAIL_PAD_BOTTOM = 16
 
     private lateinit var store: SecureStore
     private var accounts: MutableList<AccountProfile> = mutableListOf()
@@ -113,8 +126,15 @@ class MainActivity : Activity() {
     /** 实体导航栏单下划线滑块（18×3dp）与其所在的导航行容器。 */
     private var dockPill: View? = null
     private var dockRow: LinearLayout? = null
-    // 平板形态标志（buildUi 按当前窗口宽度判定：≥840dp 内容两列；导航始终为底部实体导航栏）
+    /** 侧边导航栏（平板 Rail）：整栏容器 / 项列 / 选中淡底滑块（68×64dp · r16）。 */
+    private var railFrame: FrameLayout? = null
+    private var railColumn: LinearLayout? = null
+    private var railPill: View? = null
+    /** 顶栏页面标题（Rail 首键顶部对齐基准）。 */
+    private var headerTitle: TextView? = null
+    // 平板形态标志（buildUi 按当前窗口宽度判定：≥600dp 左侧侧边导航栏；≥840dp 内容两列）
     private var twoPane = false
+    private var railMode = false
     // 账号切换横向滚动容器：SwipeContainer 滑到该区域时不切页（交给它横向滚动 / 点击）
     private var accountSwitchScroll: HorizontalScrollView? = null
     private lateinit var overviewContainer: LinearLayout
@@ -207,17 +227,32 @@ class MainActivity : Activity() {
     // ==================== 主框架 ====================
 
     private fun buildUi(): View {
-        // 形态判定：≥840dp 内容两列并列；任意宽度导航都使用底部实体导航栏（inkline solid），不再有左侧栏
+        // 形态判定：≥600dp 平板左侧侧边导航栏（inkline Rail），≥840dp 内容两列并列；<600dp 手机底部实体导航栏
         val wdp = resources.configuration.screenWidthDp
+        railMode = wdp >= RAIL_BREAKPOINT
         twoPane = wdp >= TWO_PANE_BREAKPOINT
 
         root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = if (railMode) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(pal.bg)
             layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         }
-        headerBar = headerView(if (twoPane) TAB_PAD_H else GAP_SCREEN)
-        root.addView(headerBar)
+        val host: LinearLayout
+        if (railMode) {
+            val rail = railBar()
+            railFrame = rail
+            root.addView(rail)
+            host = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
+            }
+            root.addView(host)
+        } else {
+            railFrame = null
+            host = root
+        }
+        headerBar = headerView(GAP_SCREEN)
+        host.addView(headerBar)
 
         pages = SwipeContainer(this).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
@@ -234,11 +269,15 @@ class MainActivity : Activity() {
         pages.addView(overviewPage)
         pages.addView(accountPage)
         pages.addView(settingsPage)
-        root.addView(pages)
+        host.addView(pages)
 
-        // 底部实体导航栏：全宽度统一贴底通栏，导航条区域由栏底色承接 inset
-        dockView = dockBar()
-        root.addView(dockView)
+        // 手机：底部实体导航栏（贴底通栏）；平板：导航在左侧 Rail，不再有底部导航栏
+        if (railMode) {
+            dockView = null
+        } else {
+            dockView = dockBar()
+            root.addView(dockView)
+        }
 
         root.setOnApplyWindowInsetsListener { _, insets ->
             val top: Int
@@ -252,9 +291,16 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 bottom = insets.systemWindowInsetBottom
             }
-            // 状态栏区域由顶栏底色填充；导航条区域由实体导航栏底色填充
-            headerBar?.setPadding(0, top, 0, 0)
-            dockView?.setPadding(0, 0, 0, bottom)
+            if (railMode) {
+                // 状态栏由顶栏与侧栏底色分别承接；底部手势条由侧栏底色承接、内容区让位
+                headerBar?.setPadding(0, top, 0, 0)
+                railFrame?.setPadding(0, top, 0, bottom)
+                pages.setPadding(0, 0, 0, bottom)
+            } else {
+                // 状态栏区域由顶栏底色填充；导航条区域由实体导航栏底色填充
+                headerBar?.setPadding(0, top, 0, 0)
+                dockView?.setPadding(0, 0, 0, bottom)
+            }
             insets
         }
         showPage(currentPage)
@@ -387,13 +433,13 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
-        })
+        }.also { headerTitle = it })
         header.addView(row)
         return header
     }
 
     /**
-     * 底部实体导航栏（inkline solid，全宽度唯一导航形态）：
+     * 手机底部实体导航栏（inkline solid）：
      * 贴底通栏、顶边 1px 分隔线、无圆角无阴影；图标 22dp 在上、标签 11sp 在下（未选 500 / 选中 600）；
      * 选中项取 accent-text 色，并以 18×3dp 单下划线滑块（r2）横向平滑位移标示当前页。
      */
@@ -465,6 +511,117 @@ class MainActivity : Activity() {
         return wrap
     }
 
+    /**
+     * 平板左侧侧边导航栏（inkline 2.2 Rail，几何提取自 LedgerSideNav）：
+     * 栏宽 84dp（左右 8dp 内衬 + 68dp 槽）、底色同页面画布、无分隔线；槽最小高 64dp、圆角 16dp、项距 6dp；
+     * 图标 24dp 在上 + 标签 11sp / 行高 1.2 在下（未选 500 / 选中 600）；选中项由 68×64dp 淡底滑块（r16 · accent-soft）标示，
+     * 切页 220ms 纵向平滑位移；第一个槽位顶部与页面标题顶部精确对齐（inkline 2.2 首键对齐契约）。
+     */
+    private fun railBar(): FrameLayout {
+        val frame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(RAIL_W), MATCH_PARENT)
+            setBackgroundColor(pal.bg)
+        }
+        // 滑块先入容器（位于项列之下），选中项自身背景保持透明、不叠双底
+        val pill = View(this).apply {
+            background = rounded(pal.primarySoft, RAIL_RADIUS)
+            visibility = View.INVISIBLE
+        }
+        frame.addView(pill, FrameLayout.LayoutParams(dp(RAIL_ITEM_W), dp(RAIL_ITEM_H)))
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            setPadding(dp(RAIL_PAD_H), dp(RAIL_PAD_TOP), dp(RAIL_PAD_H), dp(RAIL_PAD_BOTTOM))
+        }
+        dockItems.clear()
+        val entries = listOf(
+            Triple("总览", R.drawable.ic_dock_overview, 0),
+            Triple("账号", R.drawable.ic_dock_accounts, 1),
+            Triple("设置", R.drawable.ic_dock_settings, 2)
+        )
+        entries.forEachIndexed { i, (label, iconRes, index) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                minimumHeight = dp(RAIL_ITEM_H)
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                layoutParams = LinearLayout.LayoutParams(dp(RAIL_ITEM_W), WRAP_CONTENT).apply {
+                    if (i > 0) topMargin = dp(RAIL_GAP)
+                }
+                isClickable = true
+                setOnClickListener { showPage(index) }
+            }
+            val icon = ImageView(this).apply {
+                setImageResource(iconRes)
+                layoutParams = LinearLayout.LayoutParams(dp(RAIL_ICON), dp(RAIL_ICON))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            val text = TextView(this).apply {
+                text = label
+                textSize = NAV_LABEL
+                includeFontPadding = false
+                gravity = Gravity.CENTER
+                setLineSpacing(0f, 1.2f)
+                layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(RAIL_ICON_GAP) }
+            }
+            item.addView(icon)
+            item.addView(text)
+            col.addView(item)
+            dockItems.add(DockItem(item, icon, text))
+        }
+        frame.addView(col)
+        railColumn = col
+        railPill = pill
+        col.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionRailPill(animate = false) }
+        col.post { positionRailPill(animate = false) }
+        frame.post { alignRailToTitle() }
+        return frame
+    }
+
+    /** Rail 滑块定位：x/y = 当前槽位在项列内的位置（槽实测宽高，基准 68×64dp · r16）；切页 220ms 纵向平滑位移。 */
+    private fun positionRailPill(animate: Boolean) {
+        val col = railColumn ?: return
+        val pill = railPill ?: return
+        val item = dockItems.getOrNull(currentPage)?.root ?: return
+        if (col.width == 0 || item.width == 0) return
+        if (item.width != pill.width || item.height != pill.height) {
+            pill.layoutParams = FrameLayout.LayoutParams(item.width, item.height)
+        }
+        val targetX = item.left.toFloat()
+        val targetY = item.top.toFloat()
+        if (!animate || pill.visibility != View.VISIBLE) {
+            pill.animate().cancel()
+            pill.x = targetX
+            pill.y = targetY
+            pill.visibility = View.VISIBLE
+            return
+        }
+        pill.animate().x(targetX).y(targetY).setDuration(220L)
+            .setInterpolator(android.view.animation.PathInterpolator(0f, 0f, 0.2f, 1f)).start()
+    }
+
+    /**
+     * inkline 2.2 对齐契约：首个槽位顶部 === 页面标题顶部（误差 < 0.5dp）。
+     * 原生布局无法用 CSS 常量表达，这里实测标题与首槽的窗口坐标差，把差值回写到项列顶部内衬；
+     * 调整后差值归零，重复调用幂等。
+     */
+    private fun alignRailToTitle() {
+        val col = railColumn ?: return
+        val title = headerTitle ?: return
+        val first = dockItems.firstOrNull()?.root ?: return
+        if (col.width == 0 || first.height == 0 || title.height == 0) return
+        val titleLoc = IntArray(2)
+        val itemLoc = IntArray(2)
+        title.getLocationInWindow(titleLoc)
+        first.getLocationInWindow(itemLoc)
+        val delta = titleLoc[1] - itemLoc[1]
+        if (delta == 0) return
+        val newTop = col.paddingTop + delta
+        if (newTop < 0) return
+        col.setPadding(col.paddingLeft, newTop, col.paddingRight, col.paddingBottom)
+    }
+
     /** 单下划线滑块定位：x = 槽位水平中心 − 9dp，y = 槽位底边 − 5dp；切页时 220ms 横向平滑位移。 */
     private fun positionDockPill(animate: Boolean) {
         val row = dockRow ?: return
@@ -499,7 +656,7 @@ class MainActivity : Activity() {
         accountPage.visibility = if (index == 1) View.VISIBLE else View.GONE
         settingsPage.visibility = if (index == 2) View.VISIBLE else View.GONE
         dockItems.forEachIndexed { i, item -> applyDockItem(item, i == index) }
-        positionDockPill(true)
+        if (railMode) positionRailPill(true) else positionDockPill(true)
         when (index) {
             0 -> refreshOverview()
             1 -> refreshAccounts()
@@ -674,9 +831,9 @@ class MainActivity : Activity() {
             bottomMargin = bottomMarginPx
         }
 
-    /** 页面内容区边距（inkline gutter 16）：手机 16 四周（底 16）；平板 左右 16 / 上 8 / 下 30。 */
+    /** 页面内容区边距（inkline gutter 16）：手机 16 四周（底 16）；平板（侧边栏形态）左右 16 / 上 8 / 下 30。 */
     private fun setContentPadding(c: LinearLayout) {
-        if (twoPane) c.setPadding(dp(TAB_PAD_H), dp(TAB_PAD_TOP), dp(TAB_PAD_H), dp(TAB_PAD_BOTTOM))
+        if (railMode) c.setPadding(dp(TAB_PAD_H), dp(TAB_PAD_TOP), dp(TAB_PAD_H), dp(TAB_PAD_BOTTOM))
         else c.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(16))
     }
 
