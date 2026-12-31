@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标前景（自适应图标 108dp 画布，内容居中于 66dp 安全区）：纯黑底上的白色账号（人像）图案 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 头部 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,25.5 a12.5,12.5 0 1,0 0,25 a12.5,12.5 0 1,0 0,-25 Z" />
+    <!-- 肩部 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,81 C32,65 42,58 54,58 C66,58 76,65 76,81 A4,4 0 0 1 72,85 L36,85 A4,4 0 0 1 32,81 Z" />
+</vector>

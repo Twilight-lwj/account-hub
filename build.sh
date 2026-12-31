@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 账号管理中枢 构建脚本（release 签名）
+# 账号管理 构建脚本（release 签名）
 # 用法：bash build.sh
 # 说明：本机 Gradle 在同一工程目录二次运行会卡住，故每次复制到一个全新临时目录构建，
 #      再把 APK 拷回项目 发行版/ 目录。使用 密钥/ 下的独立 release 密钥签名。
@@ -9,7 +9,7 @@ set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 DIST="${WBHUB_DIST:-$PROJ/发行版}"
-APK_NAME="账号管理中枢-发行版1.3.3.apk"
+APK_NAME="账号管理-发行版1.4.0.apk"
 
 JDK="${JAVA_HOME:-}"
 if [ -z "$JDK" ]; then

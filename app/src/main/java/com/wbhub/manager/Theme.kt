@@ -11,8 +11,11 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
- * 主题色板与外观模式。
+ * 主题色板与外观模式（Inkline 2.2 设计令牌）。
  * 四档：日间 / 夜间 / 跟随系统 / 日出日落。
+ * 色值对齐 inkline：日间灰底白卡（画布 #F5F6F7 → 卡片 #FFFFFF → 卡内软面 #F3F4F5），
+ * 夜间纯黑底正向提亮（画布 #000000 → 卡片 #242424 → 软面 #2E2E2E）；
+ * 主题色默认墨线靛蓝 #3F49AD，文字用 accent-text（日 #3F49AD / 夜 #878ED3）。
  * 偏好存普通 SharedPreferences（非加密，无敏感信息），旧版 night/follow_system 会自动迁移。
  * 日出日落按东八区基准 120°E / 30°N 用太阳赤纬近似计算，落地时可替换为定位计算。
  */
@@ -29,6 +32,7 @@ object Theme {
 
     data class Palette(
         val night: Boolean,
+        // 表面体系：画布 / 卡片 / 卡内软面 / 分隔发丝线
         val bg: Int,
         val bgAlt: Int,
         val card: Int,
@@ -37,6 +41,7 @@ object Theme {
         val sub: Int,
         val faint: Int,
         val line: Int,
+        // 主题色（墨线靛蓝）与文字色、通用语义色
         val primary: Int,
         val primarySoft: Int,
         val onPrimary: Int,
@@ -48,143 +53,110 @@ object Theme {
         val redSoft: Int,
         val chip: Int,
         val shadow: Int,
-        // 深色顶栏（两主题共用深蓝灰，保证分层）
-        val bar: Int,
-        val barText: Int,
-        val barMuted: Int,
-        val barLine: Int,
-        val barChip: Int,
-        // 玻璃质感：半透明面板 + 高光描边 + 背景光晕
-        val glass: Int,
-        val glassTop: Int,
-        val glassLine: Int,
-        val glassShadow: Int,
-        val auraA: Int,
-        val auraB: Int,
-        val auraC: Int,
-        // 墨账 v1（Dock 改版）新增 Token：按键分级 / 分段控件 / 发丝线 / Dock / 停用开关
-        val btnBg: Int,        // 次操作键底
-        val btnLine: Int,      // 次操作键描边（14% / 16%）
-        val btnSoft: Int,      // 主操作键淡底（主色 11% / 深色 14%）
-        val btnSoftLine: Int,  // 主操作键淡描边（26% / 32%）
-        val btnSoftInk: Int,   // 主操作键字色（#3F49AD / #A9B2F8）
-        val btnOffBg: Int,     // 禁用键底（中性 6%）
-        val btnOffInk: Int,    // 禁用键字（#8B96A8 / #8A8A8A）
-        val segTrack: Int,     // 分段控件底槽
-        val segOn: Int,        // 分段控件选中段底
-        val hair: Int,         // 发丝线（7% / 9%）
+        // 按键分级（inkline 按钮：浅底主操作 / 白底次操作 / 中性禁用）
+        val btnBg: Int,
+        val btnLine: Int,
+        val btnSoft: Int,
+        val btnSoftLine: Int,
+        val btnSoftInk: Int,
+        val btnOffBg: Int,
+        val btnOffInk: Int,
+        // 分段控件 / 发丝线 / 数值
+        val segTrack: Int,
+        val segOn: Int,
+        val hair: Int,
+        val num: Int,
+        // 实体导航栏（inkline solid）：底 / 顶边线 / 选中（accent-text） / 未选
         val dockBg: Int,
         val dockLine: Int,
         val dockActive: Int,
         val dockInactive: Int,
-        val num: Int,          // 大数值色（#3F49AD / #8C96F2）
-        val swTrack: Int,      // 停用开关轨道（关）
-        val swKnob: Int        // 停用开关滑块
+        // 停用开关
+        val swTrack: Int,
+        val swKnob: Int
     )
 
-    private val BAR = Color.rgb(30, 39, 51)
-    private val BAR_MUTED = Color.rgb(159, 179, 200)
-    private val BAR_LINE = Color.argb(77, 255, 255, 255)
-    private val BAR_CHIP = Color.argb(20, 255, 255, 255)
-
+    /** 日间：灰底白卡（inkline 2.x · 默认墨线靛蓝） */
     val light = Palette(
         night = false,
-        // 墨账 Ink Ledger 设计包（2026-12-11 v1.1.0）：页面纯白、卡片淡灰蓝、主色墨印靛
-        bg = Color.rgb(255, 255, 255),        // --bg #ffffff
-        bgAlt = Color.rgb(246, 247, 250),     // 顶栏/次级页底，比纯白低一档
-        card = Color.rgb(238, 240, 244),      // --card #eef0f4（卡片淡灰蓝，不再是白卡）
-        cardAlt = Color.rgb(233, 235, 242),   // --surface-2 #e9ebf2
-        text = Color.rgb(26, 34, 49),         // --ink #1a2231
-        sub = Color.rgb(91, 104, 128),        // --ink2 #5b6880
-        faint = Color.rgb(139, 150, 168),     // --ink3 #8b96a8
-        line = Color.rgb(223, 227, 235),      // --line #dfe3eb
-        primary = Color.rgb(63, 73, 173),     // --accent #3f49ad（墨印靛）
-        primarySoft = Color.rgb(233, 235, 250),   // --accent-soft #e9ebfa
-        onPrimary = Color.WHITE,
-        green = Color.rgb(15, 138, 95),       // --green #0f8a5f（跌/负/收入）
-        greenSoft = Color.rgb(230, 244, 238), // --green-soft #e6f4ee
-        amber = Color.rgb(168, 100, 18),      // --amber #a86412（导入/强调）
-        amberSoft = Color.rgb(247, 236, 220), // --amber-soft #f7ecdc
-        red = Color.rgb(198, 40, 40),         // --red #c62828（涨/正/警示）
-        redSoft = Color.rgb(253, 234, 234),   // --red-soft #fdeaea
-        chip = Color.rgb(223, 227, 235),      // --surface-3 #dfe3eb
+        bg = Color.rgb(245, 246, 247),          // --ink-canvas #F5F6F7
+        bgAlt = Color.rgb(255, 255, 255),       // --ink-surface #FFFFFF
+        card = Color.rgb(255, 255, 255),        // --ink-surface #FFFFFF
+        cardAlt = Color.rgb(243, 244, 245),     // --ink-surface-alt #F3F4F5
+        text = Color.rgb(26, 34, 49),           // --ink-text-primary #1A2231
+        sub = Color.rgb(64, 76, 96),            // --ink-text-secondary #404C60
+        faint = Color.rgb(90, 103, 124),        // --ink-text-tertiary #5A677C
+        line = Color.rgb(228, 230, 232),        // --ink-border #E4E6E8
+        primary = Color.rgb(63, 73, 173),       // --ink-accent #3F49AD
+        primarySoft = Color.argb(31, 63, 73, 173), // --ink-accent-soft 12%
+        onPrimary = Color.WHITE,                // --ink-on-accent #FFFFFF
+        green = Color.rgb(15, 138, 95),         // --ink-success #0F8A5F
+        greenSoft = Color.rgb(227, 242, 236),   // --ink-success-soft #E3F2EC
+        amber = Color.rgb(168, 100, 18),        // --ink-warning #A86412
+        amberSoft = Color.rgb(248, 239, 223),   // --ink-warning-soft #F8EFDF
+        red = Color.rgb(198, 40, 40),           // --ink-danger #C62828
+        redSoft = Color.rgb(251, 234, 234),     // --ink-danger-soft #FBEAEA
+        chip = Color.rgb(243, 244, 245),        // --ink-fill #F3F4F5
         shadow = Color.rgb(26, 34, 49),
-        bar = BAR, barText = Color.WHITE, barMuted = BAR_MUTED, barLine = BAR_LINE, barChip = BAR_CHIP,
-        // 墨账是扁平纸面，不用玻璃渐变；glass* 仅供少数 tag 描边复用
-        glass = Color.argb(232, 246, 247, 250),
-        glassTop = Color.argb(255, 255, 255, 255),
-        glassLine = Color.argb(26, 26, 34, 49),
-        glassShadow = Color.argb(20, 26, 34, 49),
-        auraA = Color.TRANSPARENT,
-        auraB = Color.TRANSPARENT,
-        auraC = Color.TRANSPARENT,
-        btnBg = Color.WHITE,
-        btnLine = Color.argb(36, 26, 34, 49),          // rgba(26,34,49,.14)
-        btnSoft = Color.argb(28, 63, 73, 173),         // rgba(63,73,173,.11)
-        btnSoftLine = Color.argb(66, 63, 73, 173),     // rgba(63,73,173,.26)
-        btnSoftInk = Color.rgb(63, 73, 173),           // #3f49ad
-        btnOffBg = Color.argb(15, 26, 34, 49),         // rgba(26,34,49,.06)
-        btnOffInk = Color.rgb(139, 150, 168),          // #8b96a8
-        segTrack = Color.argb(23, 26, 34, 49),         // rgba(26,34,49,.09)
-        segOn = Color.WHITE,
-        hair = Color.argb(18, 26, 34, 49),             // rgba(26,34,49,.07)
-        dockBg = Color.WHITE,
-        dockLine = Color.rgb(223, 227, 235),           // #dfe3eb
-        dockActive = Color.rgb(63, 73, 173),           // #3f49ad
-        dockInactive = Color.rgb(91, 104, 128),        // #5b6880
-        num = Color.rgb(63, 73, 173),                  // #3f49ad
-        swTrack = Color.rgb(213, 218, 228),            // #d5dae4
+        btnBg = Color.WHITE,                    // --ink-btn-bg
+        btnLine = Color.argb(36, 26, 34, 49),   // --ink-btn-line rgba(26,34,49,.14)
+        btnSoft = Color.argb(31, 63, 73, 173),  // --ink-accent-soft 12%
+        btnSoftLine = Color.argb(66, 63, 73, 173), // --ink-accent-soft-line 26%
+        btnSoftInk = Color.rgb(63, 73, 173),    // --ink-accent-text #3F49AD
+        btnOffBg = Color.argb(15, 26, 34, 49),  // --ink-btn-off-bg rgba(26,34,49,.06)
+        btnOffInk = Color.rgb(139, 150, 168),   // --ink-btn-off-ink #8B96A8
+        segTrack = Color.rgb(243, 244, 245),    // --ink-surface-alt #F3F4F5
+        segOn = Color.WHITE,                    // --ink-seg-thumb #FFFFFF
+        hair = Color.rgb(236, 238, 239),        // --ink-hairline #ECEEEF
+        num = Color.rgb(63, 73, 173),           // --ink-accent-text #3F49AD
+        dockBg = Color.WHITE,                   // --ink-nav-bg #FFFFFF
+        dockLine = Color.argb(26, 26, 34, 49),  // --ink-nav-line rgba(26,34,49,.10)
+        dockActive = Color.rgb(63, 73, 173),    // --ink-nav-on = accent-text #3F49AD
+        dockInactive = Color.rgb(90, 103, 124), // --ink-nav-off #5A677C
+        swTrack = Color.rgb(213, 218, 228),
         swKnob = Color.WHITE
     )
 
+    /** 夜间：纯黑画布 + 正向提亮卡片（inkline dark · 主题色文字 #878ED3） */
     val dark = Palette(
         night = true,
-        bg = Color.rgb(0, 0, 0),              // --bg #000000（页面纯黑）
+        bg = Color.rgb(0, 0, 0),                // --ink-canvas #000000
         bgAlt = Color.rgb(10, 10, 10),
-        card = Color.rgb(36, 36, 36),         // --card #242424
-        cardAlt = Color.rgb(26, 26, 26),      // --surface-2 #1a1a1a（比卡片更深，呈凹陷感）
-        text = Color.rgb(237, 237, 237),      // --ink #ededed
-        sub = Color.rgb(158, 158, 158),       // --ink2 #9e9e9e
-        faint = Color.rgb(138, 138, 138),     // --ink3 #8a8a8a
-        line = Color.rgb(51, 51, 51),         // --line #333333
-        primary = Color.rgb(91, 104, 214),    // --accent #5b68d6
-        primarySoft = Color.argb(38, 91, 104, 214),    // rgba(91,104,214,.15)
-        onPrimary = Color.WHITE,
-        green = Color.rgb(52, 211, 153),      // --green #34d399
-        greenSoft = Color.argb(36, 52, 211, 153),
-        amber = Color.rgb(229, 165, 75),      // --amber #e5a54b
-        amberSoft = Color.argb(36, 229, 165, 75),
-        red = Color.rgb(255, 107, 107),       // --red #ff6b6b
-        redSoft = Color.argb(36, 255, 107, 107),
-        chip = Color.rgb(46, 46, 46),         // --surface-3 #2e2e2e
+        card = Color.rgb(36, 36, 36),           // --ink-surface #242424
+        cardAlt = Color.rgb(46, 46, 46),        // --ink-surface-alt #2E2E2E
+        text = Color.rgb(237, 237, 237),        // --ink-text-primary #EDEDED
+        sub = Color.rgb(180, 188, 200),         // --ink-text-secondary #B4BCC8
+        faint = Color.rgb(166, 166, 166),       // --ink-text-tertiary #A6A6A6
+        line = Color.rgb(69, 69, 74),           // --ink-border #45454A
+        primary = Color.rgb(63, 73, 173),       // --ink-accent #3F49AD
+        primarySoft = Color.argb(41, 63, 73, 173), // --ink-accent-soft 16%
+        onPrimary = Color.WHITE,                // --ink-on-accent #FFFFFF
+        green = Color.rgb(52, 211, 153),        // --ink-success #34D399
+        greenSoft = Color.argb(31, 52, 211, 153), // 12%
+        amber = Color.rgb(229, 165, 75),        // --ink-warning #E5A54B
+        amberSoft = Color.argb(31, 229, 165, 75),
+        red = Color.rgb(255, 107, 107),         // --ink-danger #FF6B6B
+        redSoft = Color.argb(31, 255, 107, 107),
+        chip = Color.rgb(46, 46, 46),           // --ink-fill #2E2E2E
         shadow = Color.rgb(0, 0, 0),
-        bar = BAR, barText = Color.WHITE, barMuted = BAR_MUTED, barLine = BAR_LINE, barChip = BAR_CHIP,
-        glass = Color.argb(168, 28, 35, 48),
-        glassTop = Color.argb(190, 36, 44, 60),
-        glassLine = Color.argb(46, 255, 255, 255),
-        glassShadow = Color.argb(120, 0, 0, 0),
-        auraA = Color.TRANSPARENT,
-        auraB = Color.TRANSPARENT,
-        auraC = Color.TRANSPARENT,
-        btnBg = Color.argb(18, 255, 255, 255),         // rgba(255,255,255,.07)
-        btnLine = Color.argb(41, 237, 237, 237),       // rgba(237,237,237,.16)
-        btnSoft = Color.argb(36, 140, 150, 242),       // rgba(140,150,242,.14)
-        btnSoftLine = Color.argb(82, 140, 150, 242),   // rgba(140,150,242,.32)
-        btnSoftInk = Color.rgb(169, 178, 248),         // #a9b2f8
-        btnOffBg = Color.argb(15, 237, 237, 237),      // rgba(237,237,237,.06)
-        btnOffInk = Color.rgb(138, 138, 138),          // #8a8a8a
-        segTrack = Color.argb(31, 237, 237, 237),      // rgba(237,237,237,.12)
-        segOn = Color.rgb(74, 74, 74),                 // #4a4a4a
-        hair = Color.argb(23, 237, 237, 237),          // rgba(237,237,237,.09)
-        dockBg = Color.rgb(10, 10, 10),                // #0a0a0a
-        dockLine = Color.rgb(51, 51, 51),              // #333333
-        dockActive = Color.rgb(140, 150, 242),         // #8c96f2
-        dockInactive = Color.rgb(158, 158, 158),       // #9e9e9e
-        num = Color.rgb(140, 150, 242),                // #8c96f2
-        swTrack = Color.rgb(61, 61, 61),               // #3d3d3d
+        btnBg = Color.argb(18, 255, 255, 255),  // rgba(255,255,255,.07)
+        btnLine = Color.argb(41, 237, 237, 237), // rgba(237,237,237,.16)
+        btnSoft = Color.argb(41, 63, 73, 173),  // --ink-accent-soft 16%
+        btnSoftLine = Color.argb(82, 63, 73, 173), // --ink-accent-soft-line 32%
+        btnSoftInk = Color.rgb(135, 142, 211),  // --ink-accent-text-dark #878ED3
+        btnOffBg = Color.argb(15, 237, 237, 237), // rgba(237,237,237,.06)
+        btnOffInk = Color.rgb(138, 138, 138),   // --ink-btn-off-ink #8A8A8A
+        segTrack = Color.rgb(46, 46, 46),       // --ink-surface-alt #2E2E2E
+        segOn = Color.rgb(58, 58, 60),          // --ink-seg-thumb #3A3A3C
+        hair = Color.argb(23, 237, 237, 237),   // --ink-hairline rgba(237,237,237,.09)
+        num = Color.rgb(135, 142, 211),         // --ink-accent-text-dark #878ED3
+        dockBg = Color.rgb(28, 29, 33),         // --ink-nav-bg #1C1D21
+        dockLine = Color.argb(20, 237, 237, 237), // --ink-nav-line rgba(237,237,237,.08)
+        dockActive = Color.rgb(135, 142, 211),  // --ink-nav-on = accent-text-dark #878ED3
+        dockInactive = Color.rgb(166, 166, 166), // --ink-nav-off #A6A6A6
+        swTrack = Color.rgb(69, 69, 74),        // #45454A
         swKnob = Color.WHITE
     )
-
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

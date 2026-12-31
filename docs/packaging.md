@@ -1,4 +1,4 @@
-# 打包说明 · 账号管理中枢
+# 打包说明 · 账号管理
 
 本文件说明：**从一个干净的克隆出发，如何构建出可安装的 APK**，以及工具链、签名、版本号怎么管。
 仓库只保存构建输入与脚本；APK 与源码归档落在仓库根的 `发行版/`，`*.apk`、`发行版/` 均在 `.gitignore` 内，不入库。
@@ -11,7 +11,7 @@
 
 | 产物 | 文件名 | 位置 | 生成者 |
 |---|---|---|---|
-| 安卓包 | `发行版/账号管理中枢-发行版1.3.3.apk` | 本地构建产物 | `build.sh` → Gradle `assembleRelease`（独立 release 密钥签名） |
+| 安卓包 | `发行版/账号管理-发行版1.4.0.apk` | 本地构建产物 | `build.sh` → Gradle `assembleRelease`（独立 release 密钥签名） |
 
 | 依赖 | 用途 | 版本要求 | 探测 / 指定方式 |
 |---|---|---|---|
@@ -30,7 +30,7 @@
 | Kotlin 源码 | `app/src/main/java/com/wbhub/manager/` | 9 个文件：MainActivity / OAuthClient / PhoneLoginClient / BatchRunner / GrowthClient / Models / SecureStore / AccountImporter / Theme |
 | Android 清单 | `app/src/main/AndroidManifest.xml` | 包名 `com.wbhub.manager`、网络权限、启动 Activity |
 | Android 资源 | `app/src/main/res/` | 应用名、主题、五密度图标与自适应图标 |
-| 模块配置 | `app/build.gradle` | namespace / applicationId / minSdk 24 / targetSdk 34 / versionCode 31 / versionName 1.3.3 / 依赖 |
+| 模块配置 | `app/build.gradle` | namespace / applicationId / minSdk 24 / targetSdk 34 / versionCode 32 / versionName 1.4.0 / 依赖 |
 | 工程配置 | `build.gradle` / `settings.gradle` / `gradle.properties` | AGP 8.13.1、Kotlin 2.2.21、Gradle 特性开关 |
 | 构建脚本 | `build.sh` | 临时目录编译 → 拷回 `发行版/` → 打印 SHA256 |
 
@@ -56,7 +56,7 @@
 生成命令（仅**首次建钥或安全轮换**时执行；轮换后需同步更新私有 keys 仓库与本文件的指纹）：
 
 ```bash
-cd 账号管理中枢
+cd account-hub
 mkdir -p 密钥 && chmod 700 密钥
 keytool -genkeypair \
   -keystore 密钥/wbhub-release.jks -storetype PKCS12 \
@@ -68,11 +68,11 @@ printf '%s' '你的口令' > 密钥/keystore.pass && chmod 600 密钥/keystore.p
 ## 四、构建步骤（顺序不可颠倒）
 
 ```bash
-cd 账号管理中枢
+cd account-hub
 
 # 一键构建：探测工具链 → 复制工程+密钥到全新临时目录 → assembleRelease → 拷回 发行版/
 bash build.sh
-#    产出 发行版/账号管理中枢-发行版1.3.3.apk，并在末尾打印 SHA256
+#    产出 发行版/账号管理-发行版1.4.0.apk，并在末尾打印 SHA256
 ```
 
 `build.sh` 每次复制工程到 `mktemp -d` 的全新目录再构建，是为了规避本机 Gradle 在同一工程目录二次运行会卡住的问题；构建完成后临时目录保留在 `/tmp/wbhub-build-*`，可手动删除。
@@ -95,10 +95,10 @@ EOF
 ## 五、构建后校验
 
 ```bash
-cd 账号管理中枢
+cd account-hub
 sha256sum 发行版/*.apk 发行版/*.zip
-apksigner verify --print-certs 发行版/账号管理中枢-发行版1.3.3.apk | head -8
-aapt dump badging 发行版/账号管理中枢-发行版1.3.3.apk | head -3
+apksigner verify --print-certs 发行版/账号管理-发行版1.4.0.apk | head -8
+aapt dump badging 发行版/账号管理-发行版1.4.0.apk | head -3
 ```
 
 ## 六、版本号同步点

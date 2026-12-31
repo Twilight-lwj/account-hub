@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">账号管理中枢</string>
+    <string name="app_name">账号管理</string>
     <!-- 桌面小组件（v1.2.8） -->
     <string name="widget_5x2_label">账户总览 · 5×2</string>
     <string name="widget_4x2_label">账户总览 · 4×2</string>

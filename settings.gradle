@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "账号管理中枢"
+rootProject.name = "账号管理"
 include(":app")

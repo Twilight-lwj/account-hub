@@ -63,32 +63,34 @@ import java.util.TimeZone
 import kotlin.random.Random
 
 class MainActivity : Activity() {
-    // ===== 尺寸令牌：墨账 v1（Dock 改版）——按键高 44dp（88px 热区）、字号 13sp、圆角 12dp
-    // 按键文字溢出自动降字号（下限 8sp）
+    // ===== 尺寸令牌：Inkline 2.2（圆角阶梯 xs6 / sm10 / md14 / lg20 / xl24 / 2xl28 / full999）=====
+    // 按键：中按钮高 44dp、圆角 14dp、13sp/500；小按钮圆角 10dp、12sp/500；文字溢出自动降字号（下限 8sp）
     private val BTN_H = 44
     private val BTN_TEXT = 13f
-    private val BTN_R = 12
-    // 统一圆角：面板/弹层 18 / 大卡片 14 / 按键与切换键 12 / 分段选中段 9
-    private val R_PANEL = 18
-    private val R_CARD = 14
+    private val BTN_R = 14
+    // 统一圆角：弹层 24（xl）/ 大卡片 20（lg）/ 小件 10（sm）/ 按键与输入 14（md）
+    private val R_PANEL = 24
+    private val R_CARD = 20
     private val R_SMALL = 10
-    // 统一间距：卡片距屏幕 10dp，卡片间距 8dp，卡片内距上下10/左右12（同回测中枢基准）
-    private val GAP_SCREEN = 10
-    private val GAP_CARD = 8
-    // 平板形态（墨账 v1 平板端）：≥600dp 底部 Dock 改左侧栏；≥840dp 内容两列并列；<600dp 保持手机原样
-    private val TAB_BREAKPOINT = 600
+    // 统一间距：inkline gutter 16 / 卡片间距 12 / 卡片内距 16
+    private val GAP_SCREEN = 16
+    private val GAP_CARD = 12
+    // 平板形态：仅保留 ≥840dp 内容两列；导航全宽度统一为底部实体导航栏（solid），不再有左侧栏
     private val TWO_PANE_BREAKPOINT = 840
-    private val RAIL_W = 84
-    private val RAIL_ITEM_H = 64
-    private val RAIL_R = 14
-    private val TAB_GAP = 10
-    private val TAB_PAD_H = 14
-    private val TAB_PAD_TOP = 6
+    private val TAB_GAP = 12
+    private val TAB_PAD_H = 16
+    private val TAB_PAD_TOP = 8
     private val TAB_PAD_BOTTOM = 30
-    // 平板账号页紧凑规格 / 平板统一按键规格（v1.2.6）：所有矩形操作键高 38dp / 圆角 10dp / 字号 13.5sp
+    // 平板账号页紧凑规格 / 平板统一按键规格（v1.2.6）：所有矩形操作键高 38dp / 圆角 10dp / 字号 13sp
     private val BTN_H_COMPACT = 38
     private val BTN_R_COMPACT = 10
-    private val BTN_TEXT_COMPACT = 13.5f
+    private val BTN_TEXT_COMPACT = 13f
+    // 实体导航栏（inkline solid）：外高 65dp / 槽最小高 54dp / 图标 22dp / 18×3dp 单下划线滑块
+    private val NAV_H = 65
+    private val NAV_ICON = 22
+    private val NAV_PILL_W = 18
+    private val NAV_PILL_H = 3
+    private val NAV_LABEL = 11f
 
     private lateinit var store: SecureStore
     private var accounts: MutableList<AccountProfile> = mutableListOf()
@@ -105,13 +107,14 @@ class MainActivity : Activity() {
     private lateinit var overviewPage: ScrollView
     private lateinit var accountPage: ScrollView
     private lateinit var settingsPage: ScrollView
-    private class DockItem(val root: LinearLayout, val icon: ImageView, val label: TextView, val rail: Boolean = false)
+    private class DockItem(val root: LinearLayout, val icon: ImageView, val label: TextView)
     private val dockItems = mutableListOf<DockItem>()
     private var dockView: LinearLayout? = null
-    // 平板形态标志（buildUi 按当前窗口宽度判定）
-    private var railMode = false
+    /** 实体导航栏单下划线滑块（18×3dp）与其所在的导航行容器。 */
+    private var dockPill: View? = null
+    private var dockRow: LinearLayout? = null
+    // 平板形态标志（buildUi 按当前窗口宽度判定：≥840dp 内容两列；导航始终为底部实体导航栏）
     private var twoPane = false
-    private var railFrame: FrameLayout? = null
     // 账号切换横向滚动容器：SwipeContainer 滑到该区域时不切页（交给它横向滚动 / 点击）
     private var accountSwitchScroll: HorizontalScrollView? = null
     private lateinit var overviewContainer: LinearLayout
@@ -139,8 +142,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 应用字体偏好（系统 / 内置 / 墨账）：未显式设字族的文本跟随主题默认字族
-        setTheme(Fonts.themeRes(this))
+        // 仅支持系统字体（inkline 系统字体栈）：不再读取字体偏好，不打包字体文件
+        setTheme(R.style.AppTheme)
         installCrashHandler()
         // 应用屏幕方向偏好（跟随系统 / 竖屏 / 横屏），重建后自动恢复
         ScreenOrientation.apply(this)
@@ -155,7 +158,7 @@ class MainActivity : Activity() {
         selectedId = active?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
         setContentView(buildUi())
         applyEdgeToEdge()
-        addLog("账号管理中枢启动，账号数 ${accounts.size}")
+        addLog("账号管理启动，账号数 ${accounts.size}")
         refreshAll()
         refreshStatesAsync()
         startThemeTick()
@@ -204,32 +207,17 @@ class MainActivity : Activity() {
     // ==================== 主框架 ====================
 
     private fun buildUi(): View {
-        // 形态判定：窗口宽度 ≥600dp 左侧边栏导航，≥840dp 内容两列并列，<600dp 手机保持底部 Dock 单列
+        // 形态判定：≥840dp 内容两列并列；任意宽度导航都使用底部实体导航栏（inkline solid），不再有左侧栏
         val wdp = resources.configuration.screenWidthDp
-        railMode = wdp >= TAB_BREAKPOINT
         twoPane = wdp >= TWO_PANE_BREAKPOINT
 
         root = LinearLayout(this).apply {
-            orientation = if (railMode) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(pal.bg)
             layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         }
-        val host: LinearLayout
-        if (railMode) {
-            val rail = railBar()
-            railFrame = rail
-            root.addView(rail)
-            host = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
-            }
-            root.addView(host)
-        } else {
-            railFrame = null
-            host = root
-        }
-        headerBar = headerView(if (railMode) 16 else 12)
-        host.addView(headerBar)
+        headerBar = headerView(if (twoPane) TAB_PAD_H else GAP_SCREEN)
+        root.addView(headerBar)
 
         pages = SwipeContainer(this).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
@@ -246,15 +234,11 @@ class MainActivity : Activity() {
         pages.addView(overviewPage)
         pages.addView(accountPage)
         pages.addView(settingsPage)
-        host.addView(pages)
+        root.addView(pages)
 
-        // 手机：底部 Dock（贴底通栏）；平板：导航已在左侧栏，不再有底部 Dock
-        if (railMode) {
-            dockView = null
-        } else {
-            dockView = dockBar()
-            root.addView(dockView)
-        }
+        // 底部实体导航栏：全宽度统一贴底通栏，导航条区域由栏底色承接 inset
+        dockView = dockBar()
+        root.addView(dockView)
 
         root.setOnApplyWindowInsetsListener { _, insets ->
             val top: Int
@@ -268,16 +252,9 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 bottom = insets.systemWindowInsetBottom
             }
-            if (railMode) {
-                // 状态栏由顶栏底色填充（侧边栏顶部同色承接）；底部手势条由侧边栏底色承接、内容区让位
-                headerBar?.setPadding(0, top, 0, 0)
-                railFrame?.setPadding(0, top, 0, bottom)
-                pages.setPadding(0, 0, 0, bottom)
-            } else {
-                // 状态栏区域由顶栏底色填充；导航条区域由 Dock 底色填充
-                headerBar?.setPadding(0, top, 0, 0)
-                dockView?.setPadding(0, 0, 0, bottom)
-            }
+            // 状态栏区域由顶栏底色填充；导航条区域由实体导航栏底色填充
+            headerBar?.setPadding(0, top, 0, 0)
+            dockView?.setPadding(0, 0, 0, bottom)
             insets
         }
         showPage(currentPage)
@@ -390,8 +367,8 @@ class MainActivity : Activity() {
         if (this::root.isInitialized) root.requestApplyInsets()
     }
 
-    /** 顶栏：只保留标题（手机 44dp / 双列 52dp 内容行），手机左右 12dp、平板主区左右 16dp。 */
-    private fun headerView(padH: Int = 12): View {
+    /** 顶栏：Inkline 一级页头标题（23sp / 600 / 1.3），左右 gutter 16dp。 */
+    private fun headerView(padH: Int = GAP_SCREEN): View {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pal.bg)
@@ -399,12 +376,12 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 52 else 44))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 56 else 52))
             setPadding(dp(padH), 0, dp(padH), 0)
         }
         row.addView(TextView(this).apply {
-            text = "账号管理中枢"
-            textSize = fsz(16f, 22f)
+            text = "账号管理"
+            textSize = 23f
             useFont(true)
             setTextColor(pal.text)
             gravity = Gravity.CENTER_VERTICAL
@@ -415,19 +392,30 @@ class MainActivity : Activity() {
         return header
     }
 
-    /** 底部 Dock 栏：3 等分入口，图标在上（24dp 线性）+ 文字在下（12sp），选中=主色+加粗。 */
+    /**
+     * 底部实体导航栏（inkline solid，全宽度唯一导航形态）：
+     * 贴底通栏、顶边 1px 分隔线、无圆角无阴影；图标 22dp 在上、标签 11sp 在下（未选 500 / 选中 600）；
+     * 选中项取 accent-text 色，并以 18×3dp 单下划线滑块（r2）横向平滑位移标示当前页。
+     */
     private fun dockBar(): LinearLayout {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pal.dockBg)
         }
+        // 顶边 1px 分隔线
         wrap.addView(View(this).apply {
             setBackgroundColor(pal.dockLine)
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 1)
         })
+        val rowWrap = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(49))
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            setPadding(dp(8), dp(6), dp(8), dp(4))
+            minimumHeight = dp(NAV_H)
         }
         dockItems.clear()
         val entries = listOf(
@@ -438,89 +426,71 @@ class MainActivity : Activity() {
         entries.forEach { (label, iconRes, index) ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, dp(7), 0, 0)
-                layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(2), dp(4), dp(8))
+                minimumHeight = dp(54)
+                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
                 isClickable = true
                 setOnClickListener { showPage(index) }
             }
             val icon = ImageView(this).apply {
                 setImageResource(iconRes)
-                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+                layoutParams = LinearLayout.LayoutParams(dp(NAV_ICON), dp(NAV_ICON))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             val text = TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = NAV_LABEL
                 includeFontPadding = false
-                layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(3) }
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(2) }
             }
             item.addView(icon)
             item.addView(text)
             row.addView(item)
-            dockItems.add(DockItem(item, icon, text, rail = false))
+            dockItems.add(DockItem(item, icon, text))
         }
-        wrap.addView(row)
+        rowWrap.addView(row)
+        val pill = View(this).apply {
+            background = rounded(pal.dockActive, 2)
+            visibility = View.INVISIBLE
+        }
+        rowWrap.addView(pill, FrameLayout.LayoutParams(dp(NAV_PILL_W), dp(NAV_PILL_H)))
+        dockRow = row
+        dockPill = pill
+        // 布局完成后把滑块放到当前页槽位正下方（不播动画）
+        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionDockPill(animate = false) }
+        rowWrap.post { positionDockPill(animate = false) }
+        wrap.addView(rowWrap)
         return wrap
     }
 
-    /**
-     * 平板左侧边栏（Rail）：宽 84dp、底色与页面一致（pal.bg）、无分割线（v1.2.6）；
-     * 导航项高 64dp、圆角 14dp、左右留 8dp、顶部 12dp、项间距 8dp；图标 24dp 在上 + 文案在下（双列 13sp / 单列 12sp）。
-     */
-    private fun railBar(): FrameLayout {
-        val frame = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(RAIL_W), MATCH_PARENT)
-            setBackgroundColor(pal.bg)
+    /** 单下划线滑块定位：x = 槽位水平中心 − 9dp，y = 槽位底边 − 5dp；切页时 220ms 横向平滑位移。 */
+    private fun positionDockPill(animate: Boolean) {
+        val row = dockRow ?: return
+        val pill = dockPill ?: return
+        val item = dockItems.getOrNull(currentPage)?.root ?: return
+        if (row.width == 0 || item.width == 0) return
+        val targetX = item.left + (item.width - dp(NAV_PILL_W)) / 2f
+        val targetY = (item.top + item.height - dp(5)).toFloat()
+        if (!animate || pill.visibility != View.VISIBLE) {
+            pill.animate().cancel()
+            pill.x = targetX
+            pill.y = targetY
+            pill.visibility = View.VISIBLE
+            return
         }
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-        }
-        dockItems.clear()
-        val entries = listOf(
-            Triple("总览", R.drawable.ic_dock_overview, 0),
-            Triple("账号", R.drawable.ic_dock_accounts, 1),
-            Triple("设置", R.drawable.ic_dock_settings, 2)
-        )
-        entries.forEachIndexed { i, (label, iconRes, index) ->
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(RAIL_ITEM_H)).apply {
-                    if (i > 0) topMargin = dp(8)
-                }
-                isClickable = true
-                setOnClickListener { showPage(index) }
-            }
-            val icon = ImageView(this).apply {
-                setImageResource(iconRes)
-                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }
-            val text = TextView(this).apply {
-                text = label
-                textSize = fsz(12f, 13f)
-                includeFontPadding = false
-                layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(4) }
-            }
-            item.addView(icon)
-            item.addView(text)
-            col.addView(item)
-            dockItems.add(DockItem(item, icon, text, rail = true))
-        }
-        frame.addView(col)
-        return frame
+        pill.animate().x(targetX).y(targetY).setDuration(220L)
+            .setInterpolator(android.view.animation.PathInterpolator(0f, 0f, 0.2f, 1f)).start()
     }
 
     private fun applyDockItem(item: DockItem, active: Boolean) {
         val color = if (active) pal.dockActive else pal.dockInactive
         item.icon.setColorFilter(color)
         item.label.setTextColor(color)
-        item.label.useFont(active)
-        // 侧边栏选中态：主色淡底块（圆角 14dp）+ 主色图文；手机 Dock 选中态不铺底
-        if (item.rail) item.root.background = if (active) rounded(pal.btnSoft, RAIL_R) else null
+        // 未选 500 / 选中 600（inkline 导航标签字重分工）
+        item.label.typeface = Fonts.typeface(this, if (active) Fonts.WEIGHT_SEMIBOLD else Fonts.WEIGHT_MEDIUM)
+        item.root.isSelected = active
     }
 
     private fun showPage(index: Int) {
@@ -529,6 +499,7 @@ class MainActivity : Activity() {
         accountPage.visibility = if (index == 1) View.VISIBLE else View.GONE
         settingsPage.visibility = if (index == 2) View.VISIBLE else View.GONE
         dockItems.forEachIndexed { i, item -> applyDockItem(item, i == index) }
+        positionDockPill(true)
         when (index) {
             0 -> refreshOverview()
             1 -> refreshAccounts()
@@ -598,10 +569,10 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
     }
 
-    /** 卡片外壳：纯色卡 + 1dp 发丝描边 + 固定内距（上下 11/12、左右 12），默认卡片间距 8dp。 */
+    /** 卡片外壳（inkline .ink-card）：surface 卡 + 1dp 描边 + 16dp 内距，卡片间距 12dp。 */
     private fun styleCard(card: LinearLayout): LinearLayout = card.apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), dp(11), dp(12), dp(12))
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         background = glassSurface(R_CARD)
         elevation = 0f
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(GAP_CARD) }
@@ -703,29 +674,29 @@ class MainActivity : Activity() {
             bottomMargin = bottomMarginPx
         }
 
-    /** 页面内容区边距：手机 10/10/10/16；平板 左右 14 / 上 6 / 下 30（预览规格）。 */
+    /** 页面内容区边距（inkline gutter 16）：手机 16 四周（底 16）；平板 左右 16 / 上 8 / 下 30。 */
     private fun setContentPadding(c: LinearLayout) {
-        if (railMode) c.setPadding(dp(TAB_PAD_H), dp(TAB_PAD_TOP), dp(TAB_PAD_H), dp(TAB_PAD_BOTTOM))
+        if (twoPane) c.setPadding(dp(TAB_PAD_H), dp(TAB_PAD_TOP), dp(TAB_PAD_H), dp(TAB_PAD_BOTTOM))
         else c.setPadding(dp(GAP_SCREEN), dp(GAP_SCREEN), dp(GAP_SCREEN), dp(16))
     }
 
-    /** 卡片面：纯色卡（浅色 #EEF0F4 / 深色 #242424）+ 1dp 发丝描边，扁平无投影。 */
+    /** 卡片面（inkline 灰底白卡 / 夜间正向提亮）：卡片底色 + 1dp 发丝描边，扁平无投影。 */
     private fun glassSurface(radius: Int): GradientDrawable = GradientDrawable().apply {
         setColor(pal.card)
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1).coerceAtLeast(1), tint(pal.text, if (pal.night) 40 else 26))
+        setStroke(dp(1).coerceAtLeast(1), if (pal.night) pal.hair else pal.line)
     }
 
-    /** 卡片头：标题左（手机 14.5sp / 平板 16sp 粗）、元信息右（11 / 12sp 次淡），同一行。 */
+    /** 卡片头：区块标题 16sp/600（inkline title-card）左，元信息 11/12sp 三级文字右，同一行。 */
     private fun sectionTitle(text: String, meta: String = ""): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(9) }
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         row.addView(TextView(this).apply {
             this.text = text
-            textSize = fsz(14.5f, 17f)
+            textSize = 16f
             useFont(true)
             setTextColor(pal.text)
             includeFontPadding = false
@@ -742,9 +713,14 @@ class MainActivity : Activity() {
         return row
     }
 
-    /** 按当前「字体」偏好设置字族（系统 / 内置圆体 / 墨账 Nunito+圆体回退）。 */
+    /** 仅支持系统字体：按 inkline 字重分工取系统 sans-serif（true = 600 强调，false = 400 正文）。 */
     private fun TextView.useFont(bold: Boolean) {
         setTypeface(Fonts.typeface(this@MainActivity, bold))
+    }
+
+    /** 指定字重（400 / 500 / 600）：用于按钮 500、导航未选 500 等中间字重。 */
+    private fun TextView.useFontWeight(weight: Int) {
+        setTypeface(Fonts.typeface(this@MainActivity, weight))
     }
 
     private fun bodyText(text: String, size: Float = 12.5f, color: Int = pal.sub): TextView = TextView(this).apply {
@@ -762,13 +738,18 @@ class MainActivity : Activity() {
         setStroke(dp(1).coerceAtLeast(1), pal.btnLine)
     }
 
-    /** 弹层按键（既有调用兼容）：primary 仅加粗。 */
+    /** 弹层按键：主操作 = inkline 实色主按钮（主题色底 + 白字），次操作 = 白底细描边。 */
     private fun glassButton(label: String, primary: Boolean = false, onClick: () -> Unit): TextView =
         buttonView().apply {
             text = label
-            setTextColor(pal.text)
-            background = glassChip(BTN_R)
-            if (primary) useFont(true)
+            useFont(primary)
+            if (primary) {
+                setTextColor(pal.onPrimary)
+                background = rounded(pal.primary, BTN_R)
+            } else {
+                setTextColor(pal.text)
+                background = glassChip(BTN_R)
+            }
             setOnClickListener { onClick() }
         }
 
@@ -792,13 +773,13 @@ class MainActivity : Activity() {
                 }
                 BtnStyle.SECONDARY -> {
                     setTextColor(pal.text)
-                    useFont(false)
+                    useFontWeight(Fonts.WEIGHT_MEDIUM)
                     background = rounded(pal.btnBg, radius, dp(1).coerceAtLeast(1), pal.btnLine)
                     isEnabled = true
                 }
                 BtnStyle.DISABLED -> {
                     setTextColor(pal.btnOffInk)
-                    useFont(false)
+                    useFontWeight(Fonts.WEIGHT_MEDIUM)
                     background = rounded(pal.btnOffBg, radius)
                     isEnabled = false
                 }
@@ -909,12 +890,12 @@ class MainActivity : Activity() {
         }
         // 主视觉 = 有效积分（当前还可用）；总积分（含已用 / 过期 / 未用）放到底部左侧
         creditsBox.addView(TextView(this).apply {
-            text = "有效积分"; textSize = fsz(11.5f, 12.5f); setTextColor(pal.sub); includeFontPadding = false
+            text = "有效积分"; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
         })
         creditsBox.addView(TextView(this).apply {
-            text = fmtNum(validSum); textSize = fsz(30f, 34f); useFont(true)
+            text = fmtNum(validSum); textSize = 34f; useFont(true)
             setTextColor(pal.text); includeFontPadding = false
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(2) }
         })
         creditsBox.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -1265,9 +1246,9 @@ class MainActivity : Activity() {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
             // 超长账号名省略，给右侧状态 pill 与停用开关留出固定空间
-            // （平板双列按单列卡片内宽计算：屏宽 - 侧栏84 - 内容边距28 - 列间距10，再减卡片内距与 pill/开关）
+            // （平板双列按单列卡片内宽计算：屏宽 − 左右页边距 32 − 列间距 12，再减卡片内距与 pill/开关）
             maxWidth = if (compact) {
-                (((resources.displayMetrics.widthPixels - dp(84 + 28 + 10)) / 2) - dp(24) - dp(104)).coerceAtLeast(dp(72))
+                (((resources.displayMetrics.widthPixels - dp(TAB_PAD_H * 2 + TAB_GAP)) / 2) - dp(32) - dp(104)).coerceAtLeast(dp(72))
             } else {
                 (resources.displayMetrics.widthPixels - dp(200)).coerceAtLeast(dp(96))
             }
@@ -1327,12 +1308,12 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (compact) 8 else 11) }
         }
         bal.addView(TextView(this).apply {
-            text = "有效积分"; textSize = fsz(11.5f, 12.5f); setTextColor(pal.sub); includeFontPadding = false
+            text = "有效积分"; textSize = 12f; setTextColor(pal.sub); includeFontPadding = false
         })
         bal.addView(TextView(this).apply {
             text = if (live.validCredits >= 0.0) fmtNum(live.validCredits) else "—"
-            textSize = if (compact) 34f else 32f; useFont(true); setTextColor(pal.num); includeFontPadding = false
-            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(1) }
+            textSize = 34f; useFont(true); setTextColor(pal.num); includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(2) }
         })
         if (live.nearestExpireAt > 0L) {
             val urgent = daysLeft(live.nearestExpireAt) <= 7
@@ -1670,25 +1651,25 @@ class MainActivity : Activity() {
 
     // ==================== 设置页 ====================
 
-    /** 分段控件：手机 40dp / 平板 42dp 底槽 + 选中亮底 9dp 圆角加粗（外观四段 / 屏幕方向三段共用）。 */
+    /** 分段控件（inkline .ink-seg）：surface-alt 底槽 r14 + 4dp 内衬；选中段为白色滑块 r10 加粗，13sp。 */
     private fun segmentedControl(options: List<Pair<Int, String>>, selected: Int, onPick: (Int) -> Unit): View {
         val seg = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(pal.segTrack, 12)
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 42 else 40))
+            background = rounded(pal.segTrack, BTN_R)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(if (twoPane) 52 else 48))
         }
         options.forEachIndexed { i, (value, label) ->
             val on = value == selected
             seg.addView(TextView(this).apply {
                 text = label
-                textSize = fsz(12f, 13f)
+                textSize = 13f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 isSingleLine = true
                 useFont(on)
                 setTextColor(if (on) pal.text else pal.sub)
-                if (on) background = rounded(pal.segOn, 9)
+                if (on) background = rounded(pal.segOn, R_SMALL)
                 layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (i > 0) leftMargin = dp(2) }
                 setOnClickListener { onPick(value) }
             })
@@ -1747,22 +1728,6 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
         })
 
-        // 字体：位于屏幕方向下方，三档方案与「信息管理中枢」一致（系统字体 / 内置字体 / 墨账字体）
-        val font = if (twoPane) spaceCard() else cardView()
-        val curFont = Fonts.mode(this)
-        font.addView(settingHead("字体", "当前 · ${Fonts.label(curFont)}"))
-        font.addView(segmentedControl(
-            listOf(
-                Fonts.MODE_SYSTEM to "系统字体",
-                Fonts.MODE_BUILTIN to "内置字体",
-                Fonts.MODE_INK to "墨账字体"
-            ),
-            curFont
-        ) { setFontMode(it) })
-        font.addView(bodyText(Fonts.note(this, curFont), fsz(11f, 12f), pal.faint).apply {
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(if (twoPane) 0 else 8) }
-        })
-
         // 数据：四动作列表行（每行 44dp、左文案右箭头、发丝线分隔；清空日志整行红）
         val data = if (twoPane) spaceCard() else cardView()
         data.addView(settingHead("数据", "本机加密存储"))
@@ -1818,7 +1783,7 @@ class MainActivity : Activity() {
         val about = if (twoPane) spaceCard() else cardView()
         about.addView(settingHead("关于", versionNameLabel()))
         about.addView(TextView(this).apply {
-            text = "账号管理中枢"; textSize = fsz(13f, 14f); useFont(true); setTextColor(pal.text)
+            text = "账号管理"; textSize = fsz(13f, 14f); useFont(true); setTextColor(pal.text)
             includeFontPadding = false
         })
         about.addView(bodyText(
@@ -1827,12 +1792,12 @@ class MainActivity : Activity() {
         ).apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(5) } })
 
         if (twoPane) {
-            // 平板双列：左「外观 / 屏幕方向 / 字体」，右「数据 / 批量风控 / 关于」
+            // 平板双列：左「外观 / 屏幕方向」，右「数据 / 批量风控 / 关于」
             // 两列等高、每列卡片均分列高，卡片内子项 space-between 均布（底边严格平行）
             val grid = PaneGrid(this, dp(TAB_GAP)).apply {
                 layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
             }
-            val leftCards = listOf(look, orient, font)
+            val leftCards = listOf(look, orient)
             val rightCards = listOf(data, risk, about)
             leftCards.forEachIndexed { i, c ->
                 grid.leftColumn.addView(c, cardColParams(stretch = true, bottomMarginPx = if (i < leftCards.lastIndex) dp(TAB_GAP) else 0))
@@ -1844,7 +1809,6 @@ class MainActivity : Activity() {
         } else {
             settingsContainer.addView(look)
             settingsContainer.addView(orient)
-            settingsContainer.addView(font)
             settingsContainer.addView(data)
             settingsContainer.addView(risk)
             settingsContainer.addView(about)
@@ -1866,11 +1830,6 @@ class MainActivity : Activity() {
     private fun setScreenMode(newMode: Int) {
         ScreenOrientation.setMode(this, newMode)
         refreshSettings()
-    }
-
-    private fun setFontMode(newMode: Int) {
-        Fonts.setMode(this, newMode)
-        recreate()
     }
 
     // ==================== 批量操作 ====================
@@ -2269,7 +2228,7 @@ class MainActivity : Activity() {
     /** 导出文件名：按目标格式区分，避免两类文件混淆。 */
     private fun exportFileName(): String {
         val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())
-        return if (exportForAllIn) "账号管理中枢-AllIn账号-$ts.json" else "账号管理中枢-备份-$ts.json"
+        return if (exportForAllIn) "账号管理-AllIn账号-$ts.json" else "账号管理-备份-$ts.json"
     }
 
     /** 按当前目标格式生成导出内容。 */
@@ -2434,7 +2393,7 @@ class MainActivity : Activity() {
         try {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "账号管理中枢备份")
+                putExtra(Intent.EXTRA_SUBJECT, "账号管理备份")
                 putExtra(Intent.EXTRA_TEXT, buildPlainJson())
             }
             startActivity(Intent.createChooser(intent, "分享明文 JSON"))
@@ -2487,7 +2446,7 @@ class MainActivity : Activity() {
             gravity = Gravity.TOP or Gravity.START
             minLines = 6; maxLines = 12
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rounded(pal.cardAlt, R_CARD)
+            background = rounded(pal.cardAlt, BTN_R)
         }
         val container = FrameLayout(this).apply {
             setPadding(dp(14), dp(6), dp(14), 0)
